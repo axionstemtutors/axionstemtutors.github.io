@@ -88,7 +88,7 @@ async function render(){
     sb.from('profiles').select('id,full_name').eq('role','tutor'),
     sb.from('tutor_guardian_consents').select('tutor_id,signed_name,relationship,guardian_phone,items,form_version,created_at').order('created_at',{ascending:false}),
     sb.from('tutor_guardian_invites').select('tutor_id,expires_at,used_at,created_at').order('created_at',{ascending:false}),
-    sb.from('tutor_applications').select('tutor_id,high_school,why,answers,interview_times,updated_at')
+    sb.from('tutor_applications').select('tutor_id,high_school,why,answers,interview_times,languages,other_languages,updated_at')
   ]);
   if(tp.error||pr.error||gc.error||iv.error||ap.error){$('out').textContent='Could not load the data.';return;}
   const names={};(pr.data||[]).forEach(p=>{names[p.id]=p.full_name||'(no name)';});
@@ -126,6 +126,8 @@ async function render(){
       line(d,'High school: '+app.high_school);
       line(d,'Why they want to tutor: '+app.why);
       Object.entries(app.answers||{}).forEach(([s,v])=>line(d,s+' question: '+v));
+      const known=[...(app.languages||[]),app.other_languages].filter(Boolean);
+      if(known.length)line(d,'Coding languages: '+known.join(', '));
       line(d,'Free for an interview: '+app.interview_times);
       card.appendChild(d);
     }else{

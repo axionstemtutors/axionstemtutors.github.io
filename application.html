@@ -33,6 +33,14 @@
           <label for="why">Why do you want to tutor?</label>
           <textarea id="why" maxlength="2000"></textarea>
           <div id="questions"></div>
+          <fieldset id="langbox" hidden><legend>Which coding languages do you know?</legend>
+            <label class="check"><input type="checkbox" name="lang" value="Scratch"> Scratch</label>
+            <label class="check"><input type="checkbox" name="lang" value="Python"> Python</label>
+            <label class="check"><input type="checkbox" name="lang" value="Java"> Java</label>
+            <label class="check"><input type="checkbox" name="lang" value="JavaScript"> JavaScript</label>
+            <label for="otherlang">Others (optional)</label>
+            <input type="text" id="otherlang" maxlength="100">
+          </fieldset>
           <label for="times">Days and times you are free for a short video interview (Eastern Time)</label>
           <textarea id="times" maxlength="300" rows="3"></textarea>
           <button type="submit" id="btn">Send my application</button>
@@ -58,9 +66,10 @@ const MAX=200;
 const QUESTIONS={
  'Math':'A 3rd grader says 1/8 is bigger than 1/4 because 8 is bigger than 4. How would you help them see why that is not right?',
  'Science':'A 4th grader says plants get their food from the soil. How would you help them understand how plants really get food?',
- 'Computer science':'A 5th grader\u2019s game should add a point each time the player catches a star, but the score never goes above 1. The line that sets the score to 0 is inside the game loop. How would you help them find and fix the bug themselves?'
+ 'Computer science':'How would you explain what an algorithm is to a 3rd grader?'
 };
 let uid=null,exists=false;
+const langs=()=>Array.from(document.querySelectorAll('input[name=lang]'));
 const boxes=()=>Array.from(document.querySelectorAll('input[name=subj]'));
 const words=(t)=>(t.trim().match(/\S+/g)||[]).length;
 function counter(area){
@@ -78,6 +87,7 @@ function addQuestion(subject,text){
 function showQuestions(){
   const chosen=boxes().filter(b=>b.checked).map(b=>b.value);
   Array.from($('questions').children).forEach(d=>{d.hidden=!chosen.includes(d.dataset.subject);});
+  $('langbox').hidden=!chosen.includes('Computer science');
 }
 (async()=>{
   const s=await sb.auth.getSession();
@@ -85,13 +95,14 @@ function showQuestions(){
   uid=s.data.session.user.id;
   const t=await sb.from('tutor_profiles').select('subjects,status').eq('id',uid).maybeSingle();
   if(t.error||!t.data){$('gate').hidden=false;return;}
-  const a=await sb.from('tutor_applications').select('high_school,subjects,why,answers,interview_times').eq('tutor_id',uid).maybeSingle();
+  const a=await sb.from('tutor_applications').select('high_school,subjects,why,answers,interview_times,languages,other_languages').eq('tutor_id',uid).maybeSingle();
   if(a.error){$('area').hidden=false;$('f').hidden=true;$('out').textContent='We could not load your application. Please try again later.';return;}
   Object.entries(QUESTIONS).forEach(([k,v])=>addQuestion(k,v));
   const d=a.data;exists=!!d;
   const chosen=d?d.subjects:(t.data.subjects||[]);
   boxes().forEach(b=>{b.checked=chosen.includes(b.value);});
   if(d){
+    langs().forEach(b=>{b.checked=(d.languages||[]).includes(b.value);});$('otherlang').value=d.other_languages||'';
     $('school').value=d.high_school;$('why').value=d.why;$('times').value=d.interview_times;
     Array.from($('questions').children).forEach(q=>{const ta=q.querySelector('textarea');ta.value=d.answers[q.dataset.subject]||'';ta.dispatchEvent(new Event('input'));});
     $('btn').textContent='Save changes';
@@ -119,7 +130,10 @@ $('f').addEventListener('submit',async(e)=>{
     answers[k]=v;
   }
   if(!times){say('Please tell us when you are free for an interview.');return;}
-  const row={high_school:school,subjects,why,answers,interview_times:times};
+  const cs=subjects.includes('Computer science');
+  const row={high_school:school,subjects,why,answers,interview_times:times,
+    languages:cs?langs().filter(b=>b.checked).map(b=>b.value):[],
+    other_languages:cs?$('otherlang').value.trim():''};
   $('btn').disabled=true;
   const r=exists?await sb.from('tutor_applications').update(row).eq('tutor_id',uid)
                 :await sb.from('tutor_applications').insert({tutor_id:uid,...row});
