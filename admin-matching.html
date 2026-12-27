@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin: matching and hours | Axion STEM Tutors</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="stylesheet" href="styles.css?v=3">
+  <link rel="stylesheet" href="forms.css?v=2">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to main content</a>
+  <header class="site">
+    <div class="wrap">
+      <a class="brand" href="index.html"><img src="logo.png" alt="" width="48" height="48"><span>Axion STEM Tutors</span></a>
+      <nav aria-label="Main"><ul><li><a href="subjects.html">Subjects</a></li><li><a href="parents.html">For parents</a></li><li><a href="tutors.html">For tutors</a></li><li><a href="about.html">About</a></li><li><a href="leadership.html">Leadership</a></li><li><a href="faq.html">FAQ</a></li><li><a href="contact.html">Contact</a></li></ul></nav>
+    </div>
+  </header>
+  <main id="main">
+    <div class="page-head"><div class="wrap"><h1>Admin: matching and hours</h1><p>Match students with open tutor times, then approve hours.</p></div></div>
+    <section><div class="wrap">
+      <div class="msg" id="out" role="status" aria-live="polite"></div>
+      <h2>Possible matches</h2><div id="matches"></div>
+      <h2>Sessions</h2><div id="list"></div>
+      <p><a href="account.html">Back to your account</a></p>
+    </div></section>
+  </main>
+  <footer class="site">
+    <div class="wrap">
+      <p><strong>Axion STEM Tutors</strong> is a free tutoring service for grades 2-6.</p>
+      <p>This site does not collect any information from children.</p>
+      <ul class="foot-links"><li><a href="impact.html">Impact</a></li><li><a href="support.html">Support us</a></li><li><a href="privacy.html">Privacy policy</a></li><li><a href="policies.html">Policies</a></li></ul>
+    </div>
+  </footer>
+<script src="vendor/supabase.js"></script>
+<script src="config.js"></script>
+<script>
+const sb=supabase.createClient(AXION_CONFIG.url,AXION_CONFIG.key);
+const $=(id)=>document.getElementById(id);
+const when=(t)=>new Date(t).toLocaleString(undefined,{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'});
+function el(parent,tag,text){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;parent.appendChild(e);return e;}
+function button(parent,text,fn){const b=el(parent,'button',text);b.type='button';b.addEventListener('click',async()=>{b.disabled=true;await fn();b.disabled=false;});return b;}
+async function act(name,args){
+  const r=await sb.rpc(name,args);
+  $('out').textContent=r.error?'That did not work: '+r.error.message:'Saved.';
+  await render();
+}
+function copy(parent,label,to,x){
+  button(parent,label,async()=>{
+    const text='To: '+to+'\nSubject: Axion session update\n\nHello,\n\nThere is an update about a tutoring session on '+when(x.starts_at)+'. Please log in to see it: '+location.origin+'/sessions.html\n\nThank you,\nAxion STEM Tutors';
+    try{await navigator.clipboard.writeText(text);$('out').textContent='Email copied. Send it from the Axion account.';}catch(e){prompt('Copy this email:',text);}
+  });
+}
+async function render(){
+  const [m,s]=await Promise.all([sb.rpc('admin_match_options'),sb.rpc('my_sessions')]);
+  if(m.error||s.error){$('out').textContent='Could not load. Make sure you are logged in as an admin.';return;}
+  const box=$('matches');box.textContent='';
+  if(!m.data.length)el(box,'p','No possible matches right now.');
+  m.data.forEach(k=>{
+    const p=el(box,'p',when(k.starts_at)+' | '+k.subject+' | '+k.tutor_name+' with '+k.nickname+' (grade '+k.grade+') ');
+    button(p,'Propose',()=>act('admin_propose_session',{p_slot:k.slot_id,p_child:k.child_id,p_subject:k.subject}));
+  });
+  const list=$('list');list.textContent='';
+  s.data.forEach(x=>{
+    const c=el(list,'div');c.className='form';
+    el(c,'h3',when(x.starts_at)+' | '+x.subject);
+    el(c,'p',x.tutor_name+' with '+(x.nickname||'removed')+' | '+x.status+(x.minutes?' | '+x.minutes+' minutes':''));
+    if(x.status==='proposed'||x.status==='confirmed'){
+      if(x.parent_email)copy(c,'Copy email to parent',x.parent_email,x);
+      if(x.tutor_email)copy(c,'Copy email to tutor',x.tutor_email,x);
+      button(c,'Cancel session',async()=>{if(confirm('Cancel this session?'))await act('answer_session',{p_id:x.id,p_action:'cancel'});});
+    }
+    if(x.status==='reported')button(c,'Approve hours',()=>act('admin_approve_hours',{p_id:x.id}));
+  });
+}
+render();
+</script>
+</body>
+</html>

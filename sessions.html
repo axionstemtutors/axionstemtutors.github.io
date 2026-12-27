@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Your sessions | Axion STEM Tutors</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="stylesheet" href="styles.css?v=3">
+  <link rel="stylesheet" href="forms.css?v=2">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to main content</a>
+  <header class="site">
+    <div class="wrap">
+      <a class="brand" href="index.html"><img src="logo.png" alt="" width="48" height="48"><span>Axion STEM Tutors</span></a>
+      <nav aria-label="Main"><ul><li><a href="subjects.html">Subjects</a></li><li><a href="parents.html">For parents</a></li><li><a href="tutors.html">For tutors</a></li><li><a href="about.html">About</a></li><li><a href="leadership.html">Leadership</a></li><li><a href="faq.html">FAQ</a></li><li><a href="contact.html">Contact</a></li></ul></nav>
+    </div>
+  </header>
+  <main id="main">
+    <div class="page-head"><div class="wrap"><h1>Your sessions</h1><p>Times are shown in your own time zone. Each session lasts 80 minutes.</p></div></div>
+    <section><div class="wrap">
+      <div class="msg" id="out" role="status" aria-live="polite"></div>
+      <div class="form" id="avail" hidden>
+        <h2>Times you can tutor</h2>
+        <p class="sub">Once a month, add the start times you are free next month.</p>
+        <form id="sf"><label for="start">Start date and time</label><input type="datetime-local" id="start" required><button type="submit">Add time</button></form>
+        <div id="slots"></div>
+      </div>
+      <div id="list"></div>
+      <p><a href="account.html">Back to your account</a></p>
+    </div></section>
+  </main>
+  <footer class="site">
+    <div class="wrap">
+      <p><strong>Axion STEM Tutors</strong> is a free tutoring service for grades 2-6.</p>
+      <p>This site does not collect any information from children.</p>
+      <ul class="foot-links"><li><a href="impact.html">Impact</a></li><li><a href="support.html">Support us</a></li><li><a href="privacy.html">Privacy policy</a></li><li><a href="policies.html">Policies</a></li></ul>
+    </div>
+  </footer>
+<script src="vendor/supabase.js"></script>
+<script src="config.js"></script>
+<script>
+const sb=supabase.createClient(AXION_CONFIG.url,AXION_CONFIG.key);
+const $=(id)=>document.getElementById(id);
+const when=(t)=>new Date(t).toLocaleString(undefined,{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'});
+function el(parent,tag,text){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;parent.appendChild(e);return e;}
+function button(parent,text,fn){const b=el(parent,'button',text);b.type='button';b.addEventListener('click',async()=>{b.disabled=true;await fn();b.disabled=false;});return b;}
+async function act(name,args){
+  const r=await sb.rpc(name,args);
+  $('out').textContent=r.error?'That did not work: '+r.error.message:'Saved.';
+  await render();
+}
+let uid=null,role=null;
+async function render(){
+  const r=await sb.rpc('my_sessions');
+  const list=$('list');list.textContent='';
+  if(r.error){$('out').textContent='Could not load your sessions.';return;}
+  if(!r.data.length)el(list,'p','No sessions yet.');
+  r.data.forEach(x=>{
+    const c=el(list,'div');c.className='form';
+    el(c,'h3',when(x.starts_at)+' | '+x.subject);
+    el(c,'p',role==='tutor'?'Student: '+(x.nickname||'removed')+(x.grade?', grade '+x.grade:''):'Tutor: '+x.tutor_name+(x.nickname?' | For: '+x.nickname:''));
+    el(c,'p','Status: '+(x.status==='proposed'?'waiting for the parent to accept':x.status==='reported'?'waiting for hours to be approved':x.status)+(x.minutes?' ('+x.minutes+' minutes)':''));
+    if(x.room){const a=el(el(c,'p'),'a','Join the video session');a.href='https://meet.jit.si/'+x.room;a.target='_blank';a.rel='noopener noreferrer';}
+    if(role==='parent'&&x.status==='proposed'){
+      button(c,'Accept',()=>act('answer_session',{p_id:x.id,p_action:'accept'}));
+      button(c,'Decline',()=>act('answer_session',{p_id:x.id,p_action:'decline'}));
+    }
+    if(x.status==='confirmed'||(role==='tutor'&&x.status==='proposed'))
+      button(c,'Cancel session',async()=>{if(confirm('Cancel this session?'))await act('answer_session',{p_id:x.id,p_action:'cancel'});});
+    if(role==='tutor'&&x.status==='confirmed'&&new Date(x.starts_at)<new Date()){
+      button(c,'Report my minutes',async()=>{const m=parseInt(prompt('How many minutes did you tutor?','80'),10);if(m>=1&&m<=120)await act('report_session',{p_id:x.id,p_minutes:m});});
+    }
+  });
+  if(role==='tutor'){
+    const total=r.data.filter(x=>x.status==='completed').reduce((n,x)=>n+x.minutes,0);
+    el(list,'p','Approved volunteer time: '+(total/60).toFixed(1)+' hours.');
+    const s=await sb.from('availability_slots').select('id,starts_at').eq('tutor_id',uid).gt('starts_at',new Date().toISOString()).order('starts_at');
+    const box=$('slots');box.textContent='';
+    (s.data||[]).forEach(k=>{const p=el(box,'p',when(k.starts_at)+' ');button(p,'Remove',async()=>{await sb.from('availability_slots').delete().eq('id',k.id);await render();});});
+  }
+}
+$('sf').addEventListener('submit',async(e)=>{
+  e.preventDefault();
+  const r=await sb.from('availability_slots').insert({tutor_id:uid,starts_at:new Date($('start').value).toISOString()});
+  $('out').textContent=r.error?'Could not add that time. It must be in the future, within 10 weeks, and not already added.':'Time added.';
+  await render();
+});
+(async()=>{
+  const s=await sb.auth.getSession();
+  if(!s.data.session){location.replace('login.html');return;}
+  uid=s.data.session.user.id;
+  const p=await sb.from('profiles').select('role').eq('id',uid).single();
+  role=p.data&&p.data.role;
+  if(role==='admin'){location.replace('admin-matching.html');return;}
+  if(role==='tutor'){const t=await sb.from('tutor_profiles').select('status').eq('id',uid).maybeSingle();$('avail').hidden=!(t.data&&t.data.status==='approved');}
+  await render();
+})();
+</script>
+</body>
+</html>
