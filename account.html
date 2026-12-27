@@ -45,7 +45,7 @@
   <footer class="site">
     <div class="wrap">
       <p><strong>Axion STEM Tutors</strong> is a free tutoring service for grades 2-6.</p>
-      <p>This site does not collect any information from children.</p>
+      <p>Children do not create accounts or enter information on this website.</p>
       <ul class="foot-links"><li><a href="impact.html">Impact</a></li><li><a href="support.html">Support us</a></li><li><a href="privacy.html">Privacy policy</a></li><li><a href="policies.html">Policies</a></li></ul>
     </div>
   </footer>
@@ -85,13 +85,17 @@ const ROLE={parent:'parent or guardian',tutor:'tutor',admin:'admin'};
       add('Application status',t.data.status);
       const g=await sb.from('tutor_guardian_consents').select('id').eq('tutor_id',user.id).limit(1);
       const gotG=!g.error&&g.data&&g.data.length>0;
+      const ap=await sb.from('tutor_applications').select('tutor_id').eq('tutor_id',user.id).maybeSingle();
+      add('Application form',ap.data?'Sent':'Not sent yet');
+      if(t.data.status==='pending')link('application.html',ap.data?'Review or change your application':'Fill out your tutor application');
       add('Parent or guardian consent',gotG?'Received':'Not received yet');
       if(t.data.status==='pending'){
         $('status').textContent=gotG
           ?'Your parent or guardian has given consent. We will now review your application.'
           :'Your application is pending. We will send your parent or guardian a consent form before you can tutor.';
       }else if(t.data.status==='approved'){
-        $('status').textContent='You are approved as a tutor. Session sign-up will be available soon.';
+        link('sessions.html','Your sessions and available times');
+        $('status').textContent='You are approved as a tutor.';
       }else if(t.data.status==='rejected'){
         $('status').textContent='We are not able to approve your application right now. Please contact us if you have questions.';
       }
@@ -109,6 +113,7 @@ const ROLE={parent:'parent or guardian',tutor:'tutor',admin:'admin'};
     if(consentOk&&vs==='verified'){
       $('status').textContent='You are ready. You can add your children now.';
       link('children.html','Your children: add or change');
+      link('sessions.html','Your sessions');
     }else{
       $('status').textContent='Next step: give your consents and request your video call. You can add a child after both are done.';
     }
@@ -116,6 +121,7 @@ const ROLE={parent:'parent or guardian',tutor:'tutor',admin:'admin'};
   }
 
   if(p.role==='admin'){
+    link('admin-matching.html','Admin: matching and hours');
     link('admin.html','Admin: parents, consents and video calls');
     link('admin-tutors.html','Admin: tutors, guardian consent and approval');
   }
