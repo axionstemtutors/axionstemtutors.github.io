@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin: recordings | Axion STEM Tutors</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="stylesheet" href="styles.css?v=3">
+  <link rel="stylesheet" href="forms.css?v=2">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to main content</a>
+  <header class="site">
+    <div class="wrap">
+      <a class="brand" href="index.html"><img src="logo.png" alt="" width="48" height="48"><span>Axion STEM Tutors</span></a>
+      <nav aria-label="Main"><ul><li><a href="subjects.html">Subjects</a></li><li><a href="parents.html">For parents</a></li><li><a href="tutors.html">For tutors</a></li><li><a href="about.html">About</a></li><li><a href="leadership.html">Leadership</a></li><li><a href="faq.html">FAQ</a></li><li><a href="contact.html">Contact</a></li></ul></nav>
+    </div>
+  </header>
+  <main id="main">
+    <div class="page-head"><div class="wrap"><h1>Admin: recordings</h1></div></div>
+    <section><div class="wrap">
+      <p>For the adult advisor. Recordings are deleted after 14 days unless marked keep.</p>
+      <div class="msg" id="out" role="status" aria-live="polite"></div>
+      <div id="list"></div>
+      <p><a href="account.html">Back to your account</a></p>
+    </div></section>
+  </main>
+  <footer class="site">
+    <div class="wrap">
+      <p><strong>Axion STEM Tutors</strong> is a free tutoring service for grades 2-6.</p>
+      <p>Children do not create accounts or enter information on this website.</p>
+      <ul class="foot-links"><li><a href="impact.html">Impact</a></li><li><a href="support.html">Support us</a></li><li><a href="privacy.html">Privacy policy</a></li><li><a href="policies.html">Policies</a></li></ul>
+    </div>
+  </footer>
+<script src="vendor/supabase.js"></script>
+<script src="config.js"></script>
+<script>
+const sb=supabase.createClient(AXION_CONFIG.url,AXION_CONFIG.key);
+const $=(id)=>document.getElementById(id);
+const when=(t)=>new Date(t).toLocaleString();
+function el(parent,tag,text){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;parent.appendChild(e);return e;}
+function button(parent,text,fn){const b=el(parent,'button',text);b.type='button';b.addEventListener('click',fn);return b;}
+async function render(){
+  const r=await sb.rpc('admin_recording_sessions');
+  if(r.error){$('out').textContent='Only admins can open this page.';return;}
+  const list=$('list');list.textContent='';
+  const bucket=sb.storage.from('recordings');
+  for(const x of r.data){
+    const f=await bucket.list(x.id,{limit:100,sortBy:{column:'name',order:'asc'}});
+    const files=(f.data||[]);
+    const c=el(list,'div');c.className='form';
+    el(c,'h3',when(x.starts_at)+' | '+x.subject);
+    el(c,'p',x.tutor_name+' with '+(x.nickname||'removed')+' | '+x.status);
+    if(f.error){el(c,'p','Could not load this recording.');continue;}
+    if(!files.length){el(c,'p','No recording stored.');continue;}
+    if(!x.keep&&files.some(k=>Date.now()-new Date(k.created_at)>15*86400000))
+      el(c,'p','WARNING: older than 14 days. Automatic deletion may not be running.');
+    files.forEach((k,i)=>{
+      const p=el(c,'p','Part '+(i+1)+' ');
+      button(p,'Play',async()=>{
+        const u=await bucket.createSignedUrl(x.id+'/'+k.name,3600);
+        if(u.error){$('out').textContent='Could not open that part.';return;}
+        const a=el(p,'audio');a.controls=true;a.src=u.data.signedUrl;a.play();
+      });
+    });
+    button(c,x.keep?'Stop keeping':'Keep (safety or legal matter)',async()=>{await sb.rpc('admin_keep_recording',{p_id:x.id,p_keep:!x.keep});await render();});
+    button(c,'Delete recording',async()=>{
+      if(!confirm('Permanently delete this recording?'))return;
+      const d=await bucket.remove(files.map(k=>x.id+'/'+k.name));
+      $('out').textContent=d.error?'Could not delete it.':'Deleted.';await render();
+    });
+  }
+  if(!r.data.length)el(list,'p','No sessions yet.');
+}
+render();
+</script>
+</body>
+</html>
