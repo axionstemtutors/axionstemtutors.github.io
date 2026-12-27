@@ -34,7 +34,7 @@
       </div>
       <div id="area" hidden>
         <p id="info"></p>
-        <p class="note">How it works: (1) create a guardian link and email it to the guardian from axionstemtutors@gmail.com, (2) the guardian opens the link and gives consent, (3) you check the teacher or counselor reference, (4) tick the box and approve. The link is shown only once. If you lose it, create a new one.</p>
+        <p class="note">How it works: (1) create a guardian link and email it to the guardian from axionstemtutors@gmail.com, (2) the guardian opens the link and gives consent, (3) read the application and hold the interview, (4) the adult advisor ticks the box and approves. The link is shown only once. If you lose it, create a new one.</p>
         <div class="msg" id="out" role="status" aria-live="polite"></div>
         <div id="cards"></div>
       </div>
@@ -83,16 +83,18 @@ async function setStatus(id,status,confirmed,note){
 }
 
 async function render(){
-  const [tp,pr,gc,iv]=await Promise.all([
+  const [tp,pr,gc,iv,ap]=await Promise.all([
     sb.from('tutor_profiles').select('id,grade,subjects,guardian_name,guardian_email,status,approved_at,admin_note,created_at'),
     sb.from('profiles').select('id,full_name').eq('role','tutor'),
     sb.from('tutor_guardian_consents').select('tutor_id,signed_name,relationship,guardian_phone,items,form_version,created_at').order('created_at',{ascending:false}),
-    sb.from('tutor_guardian_invites').select('tutor_id,expires_at,used_at,created_at').order('created_at',{ascending:false})
+    sb.from('tutor_guardian_invites').select('tutor_id,expires_at,used_at,created_at').order('created_at',{ascending:false}),
+    sb.from('tutor_applications').select('tutor_id,high_school,why,answers,interview_times,updated_at')
   ]);
-  if(tp.error||pr.error||gc.error||iv.error){$('out').textContent='Could not load the data.';return;}
+  if(tp.error||pr.error||gc.error||iv.error||ap.error){$('out').textContent='Could not load the data.';return;}
   const names={};(pr.data||[]).forEach(p=>{names[p.id]=p.full_name||'(no name)';});
   const cons={};(gc.data||[]).forEach(c=>{if(!cons[c.tutor_id])cons[c.tutor_id]=c;});
   const inv={};(iv.data||[]).forEach(i=>{if(!inv[i.tutor_id])inv[i.tutor_id]=i;});
+  const apps={};(ap.data||[]).forEach(x=>{apps[x.tutor_id]=x;});
   const order={pending:0,approved:1,rejected:2};
   const list=(tp.data||[]).slice().sort((a,b)=>(order[a.status]-order[b.status])||(new Date(a.created_at||0)-new Date(b.created_at||0)));
   const cards=$('cards');cards.textContent='';
@@ -117,6 +119,19 @@ async function render(){
     if(t.status==='approved')line(card,'Approved '+fd(t.approved_at)+(t.admin_note?' | '+t.admin_note:''));
     if(t.status==='rejected'&&t.admin_note)line(card,'Note: '+t.admin_note);
 
+    const app=apps[t.id];
+    if(app){
+      const d=document.createElement('details');
+      const sm=document.createElement('summary');sm.textContent='Application (updated '+fd(app.updated_at)+')';d.appendChild(sm);
+      line(d,'High school: '+app.high_school);
+      line(d,'Why they want to tutor: '+app.why);
+      Object.entries(app.answers||{}).forEach(([s,v])=>line(d,s+' question: '+v));
+      line(d,'Free for an interview: '+app.interview_times);
+      card.appendChild(d);
+    }else{
+      line(card,'Application: not sent yet');
+    }
+
     const b1=document.createElement('button');b1.type='button';
     b1.textContent=i&&!i.used_at?'Replace guardian link':'Create guardian link';
     b1.addEventListener('click',()=>makeLink(t.id));card.appendChild(b1);
@@ -137,12 +152,12 @@ async function render(){
     if(t.status!=='approved'){
       const lab=document.createElement('label');lab.className='check';
       const ck=document.createElement('input');ck.type='checkbox';
-      lab.appendChild(ck);lab.appendChild(document.createTextNode(' I checked this tutor\u2019s teacher or counselor reference.'));
+      lab.appendChild(ck);lab.appendChild(document.createTextNode(' We interviewed this tutor.'));
       card.appendChild(lab);
       const ap=document.createElement('button');ap.type='button';ap.textContent='Approve tutor';
       ap.addEventListener('click',()=>{
-        if(!ck.checked){$('out').textContent='Tick the box to confirm you checked the reference.';return;}
-        const note=window.prompt('Optional note (for example, "reference received Nov 5"). Press Cancel to stop.','');
+        if(!ck.checked){$('out').textContent='Tick the box to confirm the interview happened.';return;}
+        const note=window.prompt('Optional note (for example, "interview on Nov 5"). Press Cancel to stop.','');
         if(note===null)return;
         setStatus(t.id,'approved',true,note);
       });

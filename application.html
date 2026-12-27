@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tutor application | Axion STEM Tutors</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="stylesheet" href="styles.css?v=3">
+  <link rel="stylesheet" href="forms.css?v=2">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to main content</a>
+  <header class="site">
+    <div class="wrap">
+      <a class="brand" href="index.html"><img src="logo.png" alt="" width="48" height="48"><span>Axion STEM Tutors</span></a>
+      <nav aria-label="Main"><ul><li><a href="subjects.html">Subjects</a></li><li><a href="parents.html">For parents</a></li><li><a href="tutors.html">For tutors</a></li><li><a href="about.html">About</a></li><li><a href="leadership.html">Leadership</a></li><li><a href="faq.html">FAQ</a></li><li><a href="contact.html">Contact</a></li></ul></nav>
+    </div>
+  </header>
+  <main id="main">
+    <div class="page-head"><div class="wrap"><h1>Tutor application</h1><p>Tell us about yourself. Long answers can be up to 200 words.</p></div></div>
+    <section><div class="wrap">
+      <div class="form" style="margin-top:0" id="gate" hidden><h2>Please log in with a tutor account</h2><p><a href="login.html">Log in</a> or <a href="account.html">go to your account</a>.</p></div>
+      <div class="form" style="margin-top:0" id="area" hidden>
+        <form id="f" novalidate>
+          <fieldset><legend>Subjects you want to tutor (choose one or more)</legend>
+            <label class="check"><input type="checkbox" name="subj" value="Math"> Math</label>
+            <label class="check"><input type="checkbox" name="subj" value="Science"> Science</label>
+            <label class="check"><input type="checkbox" name="subj" value="Computer science"> Computer science</label>
+          </fieldset>
+          <label for="school">High school you attend</label>
+          <input type="text" id="school" maxlength="100">
+          <label for="why">Why do you want to tutor?</label>
+          <textarea id="why" maxlength="2000"></textarea>
+          <div id="questions"></div>
+          <label for="times">Days and times you are free for a short video interview (Eastern Time)</label>
+          <textarea id="times" maxlength="300" rows="3"></textarea>
+          <button type="submit" id="btn">Send my application</button>
+        </form>
+        <div class="msg" id="out" role="status" aria-live="polite"></div>
+        <p class="note"><a href="account.html">Back to your account</a></p>
+      </div>
+    </div></section>
+  </main>
+  <footer class="site">
+    <div class="wrap">
+      <p><strong>Axion STEM Tutors</strong> is a free tutoring service for grades 2-6.</p>
+      <p>This site does not collect any information from children.</p>
+      <ul class="foot-links"><li><a href="impact.html">Impact</a></li><li><a href="support.html">Support us</a></li><li><a href="privacy.html">Privacy policy</a></li><li><a href="policies.html">Policies</a></li></ul>
+    </div>
+  </footer>
+<script src="vendor/supabase.js"></script>
+<script src="config.js"></script>
+<script>
+const sb=supabase.createClient(AXION_CONFIG.url,AXION_CONFIG.key);
+const $=(id)=>document.getElementById(id);
+const MAX=200;
+const QUESTIONS={
+ 'Math':'A 3rd grader says 1/8 is bigger than 1/4 because 8 is bigger than 4. How would you help them see why that is not right?',
+ 'Science':'A 4th grader thinks the Moon makes its own light. How would you explain what really happens, maybe using things found at home?',
+ 'Computer science':'A 5th grader writes steps to draw a square, but only two sides get drawn. How would you help them find and fix the problem without doing it for them?'
+};
+let uid=null,exists=false;
+const boxes=()=>Array.from(document.querySelectorAll('input[name=subj]'));
+const words=(t)=>(t.trim().match(/\S+/g)||[]).length;
+function counter(area){
+  const c=document.createElement('p');c.className='note';area.after(c);
+  const update=()=>{const n=words(area.value);c.textContent=n+' / '+MAX+' words'+(n>MAX?' (too long)':'');};
+  area.addEventListener('input',update);update();
+}
+function addQuestion(subject,text){
+  const wrap=document.createElement('div');wrap.dataset.subject=subject;
+  const id='q_'+subject.replace(/ /g,'_');
+  const lab=document.createElement('label');lab.htmlFor=id;lab.textContent=subject+': '+text;
+  const ta=document.createElement('textarea');ta.id=id;ta.maxLength=2000;
+  wrap.appendChild(lab);wrap.appendChild(ta);$('questions').appendChild(wrap);counter(ta);
+}
+function showQuestions(){
+  const chosen=boxes().filter(b=>b.checked).map(b=>b.value);
+  Array.from($('questions').children).forEach(d=>{d.hidden=!chosen.includes(d.dataset.subject);});
+}
+(async()=>{
+  const s=await sb.auth.getSession();
+  if(!s.data.session){location.replace('login.html');return;}
+  uid=s.data.session.user.id;
+  const t=await sb.from('tutor_profiles').select('subjects,status').eq('id',uid).maybeSingle();
+  if(t.error||!t.data){$('gate').hidden=false;return;}
+  const a=await sb.from('tutor_applications').select('high_school,subjects,why,answers,interview_times').eq('tutor_id',uid).maybeSingle();
+  if(a.error){$('area').hidden=false;$('f').hidden=true;$('out').textContent='We could not load your application. Please try again later.';return;}
+  Object.entries(QUESTIONS).forEach(([k,v])=>addQuestion(k,v));
+  const d=a.data;exists=!!d;
+  const chosen=d?d.subjects:(t.data.subjects||[]);
+  boxes().forEach(b=>{b.checked=chosen.includes(b.value);});
+  if(d){
+    $('school').value=d.high_school;$('why').value=d.why;$('times').value=d.interview_times;
+    Array.from($('questions').children).forEach(q=>{const ta=q.querySelector('textarea');ta.value=d.answers[q.dataset.subject]||'';ta.dispatchEvent(new Event('input'));});
+    $('btn').textContent='Save changes';
+  }
+  counter($('why'));showQuestions();
+  if(t.data.status!=='pending'){
+    Array.from($('f').elements).forEach(el=>{el.disabled=true;});
+    $('out').textContent='Your application has been reviewed, so it can no longer be changed.';
+  }
+  $('area').hidden=false;
+})();
+$('f').addEventListener('change',showQuestions);
+$('f').addEventListener('submit',async(e)=>{
+  e.preventDefault();const say=(m)=>{$('out').textContent=m;};say('');
+  const subjects=boxes().filter(b=>b.checked).map(b=>b.value);
+  const school=$('school').value.trim(),why=$('why').value.trim(),times=$('times').value.trim();
+  if(!subjects.length){say('Please choose at least one subject.');return;}
+  if(school.length<2){say('Please enter your high school.');return;}
+  if(!why||words(why)>MAX){say('Please answer why you want to tutor, in '+MAX+' words or fewer.');return;}
+  const answers={};
+  for(const q of $('questions').children){
+    const k=q.dataset.subject;if(!subjects.includes(k))continue;
+    const v=q.querySelector('textarea').value.trim();
+    if(!v||words(v)>MAX){say('Please answer the '+k+' question in '+MAX+' words or fewer.');return;}
+    answers[k]=v;
+  }
+  if(!times){say('Please tell us when you are free for an interview.');return;}
+  const row={high_school:school,subjects,why,answers,interview_times:times};
+  $('btn').disabled=true;
+  const r=exists?await sb.from('tutor_applications').update(row).eq('tutor_id',uid)
+                :await sb.from('tutor_applications').insert({tutor_id:uid,...row});
+  $('btn').disabled=false;
+  if(r.error){say('We could not save your application. Please check your answers and try again.');return;}
+  exists=true;$('btn').textContent='Save changes';
+  say('Saved. Thank you. We will be in touch about your interview.');
+});
+</script>
+</body>
+</html>

@@ -85,6 +85,9 @@ const ROLE={parent:'parent or guardian',tutor:'tutor',admin:'admin'};
       add('Application status',t.data.status);
       const g=await sb.from('tutor_guardian_consents').select('id').eq('tutor_id',user.id).limit(1);
       const gotG=!g.error&&g.data&&g.data.length>0;
+      const ap=await sb.from('tutor_applications').select('tutor_id').eq('tutor_id',user.id).maybeSingle();
+      add('Application form',ap.data?'Sent':'Not sent yet');
+      if(t.data.status==='pending')link('application.html',ap.data?'Review or change your application':'Fill out your tutor application');
       add('Parent or guardian consent',gotG?'Received':'Not received yet');
       if(t.data.status==='pending'){
         $('status').textContent=gotG
