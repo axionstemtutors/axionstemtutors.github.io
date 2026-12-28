@@ -66,6 +66,7 @@ async function render(){
     const c=el(list,'div');c.className='form';
     el(c,'h3',when(x.starts_at)+' | '+x.subject);
     el(c,'p',x.tutor_name+' with '+(x.nickname||'removed')+' | '+x.status+(x.minutes?' | '+x.minutes+' minutes':''));
+    if(x.room){const a=el(el(c,'p'),'a','Join the video session');a.href='https://meet.jit.si/'+x.room;a.target='_blank';a.rel='noopener noreferrer';}
     if(x.status==='proposed'||x.status==='confirmed'){
       if(x.parent_email)copy(c,'Copy email to parent',x.parent_email,x);
       if(x.tutor_email)copy(c,'Copy email to tutor',x.tutor_email,x);
