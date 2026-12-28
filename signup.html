@@ -58,6 +58,7 @@
 <script src="config.js"></script>
 <script>
 const sb=supabase.createClient(AXION_CONFIG.url,AXION_CONFIG.key);
+sb.auth.getSession().then(({data})=>{if(data.session)location.replace('account.html');});
 const out=document.getElementById('out');
 const show=(m)=>{out.textContent=m};
 const f=document.getElementById('f'),btn=document.getElementById('btn');
@@ -88,5 +89,6 @@ f.addEventListener('submit',async(e)=>{e.preventDefault();show('');
 });
 
 </script>
+<script src="nav.js"></script>
 </body>
 </html>
