@@ -35,6 +35,8 @@
         <form id="pf">
           <label for="newpw">New password (at least 10 characters)</label>
           <input type="password" id="newpw" required minlength="10" autocomplete="new-password">
+          <label for="newpw2">Confirm new password</label>
+          <input type="password" id="newpw2" required minlength="10" autocomplete="new-password">
           <button type="submit" id="pbtn">Update password</button>
         </form>
         <div class="msg" id="pout" role="status" aria-live="polite"></div>
@@ -137,11 +139,12 @@ $('pf').addEventListener('submit',async(e)=>{
   e.preventDefault();
   const pw=$('newpw').value;
   if(pw.length<10){$('pout').textContent='Use a password of at least 10 characters.';return;}
+  if(pw!==$('newpw2').value){$('pout').textContent='The two passwords do not match.';return;}
   $('pbtn').disabled=true;
   const r=await sb.auth.updateUser({password:pw});
   $('pbtn').disabled=false;
   if(r.error){$('pout').textContent='We could not change your password: '+r.error.message;return;}
-  $('newpw').value='';
+  $('newpw').value='';$('newpw2').value='';
   $('pout').textContent='Your password has been changed.';
 });
 
