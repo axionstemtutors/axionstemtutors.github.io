@@ -22,7 +22,7 @@
     </div>
   </header>
   <main id="main">
-    <div class="page-head"><div class="wrap"><h1>Your children</h1><p>Only a first name or nickname, a grade, and subjects.</p></div></div>
+    <div class="page-head"><div class="wrap"><h1>Your children</h1><p>First and last name, grade, and subjects.</p></div></div>
     <section><div class="wrap">
 
       <div class="form" style="margin-top:0" id="gate" hidden>
@@ -46,10 +46,12 @@
 
         <div class="form" id="formbox">
           <h2 id="ftitle">Add a child</h2>
-          <p class="sub">Use a first name or a nickname. Please do not enter a last name, school, address, birthdate, or any numbers. Children never get their own accounts.</p>
+          <p class="sub">Tutors see only your child's first name. Please do not enter a school, address, birthdate, or any numbers. Children never get their own accounts.</p>
           <form id="kf">
-            <label for="nick">First name or nickname</label>
+            <label for="nick">First name</label>
             <input type="text" id="nick" maxlength="30" required autocomplete="off">
+            <label for="last">Last name</label>
+            <input type="text" id="last" maxlength="50" required autocomplete="off">
             <label for="grade">Grade</label>
             <select id="grade" required>
               <option value="">Choose a grade</option>
@@ -97,7 +99,7 @@ function render(){
   kids.forEach(k=>{
     const d=document.createElement('div');d.className='kid';
     const t=document.createElement('div');
-    t.textContent=k.nickname+' | Grade '+k.grade+' | '+k.subjects.join(', ');
+    t.textContent=k.nickname+' '+(k.last_name||'')+' | Grade '+k.grade+' | '+k.subjects.join(', ');
     d.appendChild(t);
     if(ready){
       const e=document.createElement('button');e.type='button';e.textContent='Edit';
@@ -113,7 +115,7 @@ function render(){
 
 function startEdit(k){
   editing=k.id;
-  $('nick').value=k.nickname;$('grade').value=String(k.grade);
+  $('nick').value=k.nickname;$('last').value=k.last_name||'';$('grade').value=String(k.grade);
   subjBoxes().forEach(b=>{b.checked=k.subjects.includes(b.value);});
   $('ftitle').textContent='Edit '+k.nickname;$('kbtn').textContent='Save changes';$('kcancel').hidden=false;
   $('formbox').hidden=false;$('kout').textContent='';
@@ -129,7 +131,7 @@ async function removeKid(k){
 }
 
 async function loadKids(){
-  const r=await sb.from('children').select('id,nickname,grade,subjects').eq('parent_id',uid).order('created_at');
+  const r=await sb.from('children').select('id,nickname,last_name,grade,subjects').eq('parent_id',uid).order('created_at');
   kids=r.data||[];render();
 }
 
@@ -138,16 +140,17 @@ $('kcancel').addEventListener('click',()=>{resetForm();$('kout').textContent='';
 $('kf').addEventListener('submit',async(e)=>{
   e.preventDefault();$('kout').textContent='';
   const nick=$('nick').value.trim();
+  const last=$('last').value.trim();
   const grade=parseInt($('grade').value,10);
   const subjects=subjBoxes().filter(b=>b.checked).map(b=>b.value);
-  if(!nick){$('kout').textContent='Please enter a first name or nickname.';return;}
-  if(/[0-9@]/.test(nick)){$('kout').textContent='Please use letters only, with no numbers or email addresses.';return;}
+  if(!nick||!last){$('kout').textContent='Please enter a first and last name.';return;}
+  if(/[0-9@]/.test(nick+last)){$('kout').textContent='Please use letters only, with no numbers or email addresses.';return;}
   if(!grade){$('kout').textContent='Please choose a grade.';return;}
   if(!subjects.length){$('kout').textContent='Please choose at least one subject.';return;}
   $('kbtn').disabled=true;
   let r;
-  if(editing) r=await sb.from('children').update({nickname:nick,grade:grade,subjects:subjects}).eq('id',editing);
-  else r=await sb.from('children').insert({parent_id:uid,nickname:nick,grade:grade,subjects:subjects});
+  if(editing) r=await sb.from('children').update({nickname:nick,last_name:last,grade:grade,subjects:subjects}).eq('id',editing);
+  else r=await sb.from('children').insert({parent_id:uid,nickname:nick,last_name:last,grade:grade,subjects:subjects});
   $('kbtn').disabled=false;
   if(r.error){
     $('kout').textContent='We could not save that. Check that required consents are complete, and that you have no more than '+MAX+' children.';

@@ -62,12 +62,12 @@ async function render(){
   const [pr,cs,kr]=await Promise.all([
     sb.from('profiles').select('id,full_name').eq('role','parent').order('full_name'),
     sb.from('consents').select('parent_id,consent_type,granted,created_at').eq('form_version',version).order('created_at',{ascending:false}),
-    sb.from('children').select('parent_id,nickname,grade,subjects').order('created_at')
+    sb.from('children').select('parent_id,nickname,last_name,grade,subjects').order('created_at')
   ]);
   if(pr.error||cs.error||kr.error){$('out').textContent='Could not load the data.';return;}
   const latest={};
   (cs.data||[]).forEach(r=>{const m=latest[r.parent_id]||(latest[r.parent_id]={});if(!(r.consent_type in m))m[r.consent_type]=r.granted;});
-  const kmap={};(kr.data||[]).forEach(k=>{(kmap[k.parent_id]||(kmap[k.parent_id]=[])).push(k.nickname+' (grade '+k.grade+': '+k.subjects.join(', ')+')');});
+  const kmap={};(kr.data||[]).forEach(k=>{(kmap[k.parent_id]||(kmap[k.parent_id]=[])).push(k.nickname+' '+(k.last_name||'')+' (grade '+k.grade+': '+k.subjects.join(', ')+')');});
   const body=$('rows');body.textContent='';
   let ready=0;
   const list=(pr.data||[]).slice().sort((a,b)=>(a.full_name||'').localeCompare(b.full_name||''));
