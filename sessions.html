@@ -18,7 +18,7 @@
     </div>
   </header>
   <main id="main">
-    <div class="page-head"><div class="wrap"><h1>Your sessions</h1><p>Times are shown in your own time zone. Each session lasts 80 minutes.</p></div></div>
+    <div class="page-head"><div class="wrap"><h1>Your sessions</h1><p>Times are shown in your own time zone. Each session lasts 60 minutes.</p></div></div>
     <section><div class="wrap">
       <div class="msg" id="out" role="status" aria-live="polite"></div>
       <div class="form" id="avail" hidden>
@@ -70,7 +70,7 @@ async function render(){
     if(x.status==='confirmed'||(role==='tutor'&&x.status==='proposed'))
       button(c,'Cancel session',async()=>{if(confirm('Cancel this session?'))await act('answer_session',{p_id:x.id,p_action:'cancel'});});
     if(role==='tutor'&&x.status==='confirmed'&&new Date(x.starts_at)<new Date()){
-      button(c,'Report my minutes',async()=>{const m=parseInt(prompt('How many minutes did you tutor?','80'),10);if(m>=1&&m<=120)await act('report_session',{p_id:x.id,p_minutes:m});});
+      button(c,'Report my minutes',async()=>{const m=parseInt(prompt('How many minutes did you tutor?','60'),10);if(m>=1&&m<=120)await act('report_session',{p_id:x.id,p_minutes:m});});
     }
   });
   if(role==='tutor'){
