@@ -1,4 +1,4 @@
--- Tutors commit to 2 sessions a month (or 4 offered days with nothing declined). Admins can pause and excuse.
+-- Tutors commit to 2 sessions a month (or 4 offered days). Admins can pause and excuse.
 alter table public.tutor_profiles add column if not exists paused boolean not null default false;
 create table if not exists public.tutor_excused (
   tutor_id uuid not null references public.tutor_profiles(id) on delete cascade,
@@ -23,7 +23,7 @@ language sql stable security definer set search_path to 'public' as $$
         and date_trunc('month', starts_at at time zone 'America/New_York')::date = month) as declined,
       exists (select 1 from tutor_excused e where e.tutor_id = p_tutor and e.month = months.month) as excused
     from months),
-  r as (select *, (done >= 2 or (days >= 4 and declined = 0)) as met from s),
+  r as (select *, (done >= 2 or days >= 4) as met from s),
   past as (select r.* from r, cur where r.month < cur.m::date and not r.excused)
   select jsonb_build_object(
     'days', (select days from r, cur where r.month = cur.m::date),
