@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin: dashboard | Axion STEM Tutors</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="stylesheet" href="styles.css?v=3">
+  <link rel="stylesheet" href="forms.css?v=3">
+  <style>
+    .card{border-top:1px solid var(--line);padding:1rem 0;overflow-wrap:anywhere}
+    .card p{margin:.25rem 0;white-space:pre-wrap}
+    .card button{margin:.25rem .5rem 0 0}
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to main content</a>
+  <header class="site">
+    <div class="wrap">
+      <a class="brand" href="index.html"><img src="logo.png" alt="" width="48" height="48"><span>Axion STEM Tutors</span></a>
+      <nav aria-label="Main"><ul><li><a href="index.html">Home</a></li><li><a href="subjects.html">Subjects</a></li><li><a href="about.html">About</a></li><li><a href="contact.html">Contact</a></li><li><a href="signup.html">Sign up</a></li><li><a href="login.html">Log in</a></li></ul></nav>
+    </div>
+  </header>
+  <main id="main">
+    <div class="page-head"><div class="wrap"><h1>Admin dashboard</h1><p>What needs your attention, and messages from the contact page.</p></div></div>
+    <section><div class="wrap">
+      <div class="form" style="margin-top:0" id="denied" hidden>
+        <h2>Admins only</h2>
+        <p>This page is only for Axion admins. <a href="login.html">Log in</a> or <a href="account.html">go to your account</a>.</p>
+      </div>
+      <div id="area" hidden>
+        <h2>To do</h2><ul id="todo"></ul>
+        <h2>Messages</h2>
+        <div class="msg" id="out" role="status" aria-live="polite"></div>
+        <div id="msgs"></div>
+      </div>
+    </div></section>
+  </main>
+  <footer class="site">
+    <div class="wrap">
+      <p><strong>Axion STEM Tutors</strong> admin area.</p>
+    </div>
+  </footer>
+<script src="vendor/supabase.js"></script>
+<script src="config.js"></script>
+<script>
+const sb=supabase.createClient(AXION_CONFIG.url,AXION_CONFIG.key);
+const $=(id)=>document.getElementById(id);
+function el(parent,tag,text){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;parent.appendChild(n);return n;}
+function todo(text,href){const a=el(el($('todo'),'li'),'a',text);a.href=href;}
+async function load(){
+  const [d,m]=await Promise.all([sb.rpc('admin_dashboard'),sb.from('contact_messages').select('*').order('handled').order('created_at',{ascending:false}).limit(100)]);
+  if(d.error||m.error){$('area').hidden=true;$('denied').hidden=false;return;}
+  const x=d.data,unread=m.data.filter(k=>!k.handled).length;
+  $('todo').textContent='';
+  todo(unread+' new messages','#msgs');
+  todo(x.applications+' tutor applications waiting','admin-tutors.html');
+  todo(x.hours+' session reports waiting for approval','admin-matching.html');
+  todo(x.unanswered+' sessions waiting for a parent to answer','admin-matching.html');
+  todo('Tutors behind: '+(x.behind.join(', ')||'none'),'admin-people.html');
+  const box=$('msgs');box.textContent='';
+  m.data.forEach(k=>{
+    const c=el(box,'div');c.className='card';
+    el(c,'strong',(k.handled?'Done: ':'New: ')+k.topic);
+    el(c,'p',k.name+' | '+k.email+' | '+new Date(k.created_at).toLocaleString());
+    el(c,'p',k.message);
+    const r=el(c,'a','Reply by email');r.href='mailto:'+encodeURIComponent(k.email)+'?subject='+encodeURIComponent('Re: '+k.topic);el(c,'br');
+    const act=(label,fn)=>{el(c,'button',label).addEventListener('click',async()=>{const res=await fn();if(res.error){$('out').textContent='That did not work.';return;}await load();});};
+    act(k.handled?'Mark as new':'Mark done',()=>sb.from('contact_messages').update({handled:!k.handled}).eq('id',k.id));
+    act('Delete',async()=>confirm('Delete this message?')?sb.from('contact_messages').delete().eq('id',k.id):{});
+  });
+  $('out').textContent=m.data.length?'':'No messages yet.';
+  $('area').hidden=false;
+}
+(async()=>{
+  const s=await sb.auth.getSession();
+  if(!s.data.session){$('denied').hidden=false;return;}
+  await load();
+})();
+</script>
+<script src="nav.js"></script>
+</body>
+</html>
