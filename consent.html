@@ -37,7 +37,6 @@
         <div class="form" style="margin-top:0">
           <h2>Where you stand</h2>
           <p id="sum1"></p>
-          <p id="sum2"></p>
           <p id="sum3"></p>
           <p class="note"><a href="account.html">Back to your account</a></p>
         </div>
@@ -96,20 +95,6 @@
           <div class="msg" id="cout" role="status" aria-live="polite"></div>
         </div>
 
-        <div class="form">
-          <h2>Step 2. A short video call</h2>
-          <p class="sub">To make sure each account belongs to a real parent or guardian, a trained Axion volunteer will meet you for a short video call (about 10 minutes) before your child can be added. You do not need to share anything private on the call. Tell us how to reach you and when you are free.</p>
-          <p id="vstatus"></p>
-          <form id="vf">
-            <label for="phone">Phone number (used only for scheduling and safety)</label>
-            <input type="tel" id="phone" maxlength="30" required autocomplete="tel">
-            <label for="times">Best days and times for a call</label>
-            <textarea id="times" maxlength="300" rows="3"></textarea>
-            <button type="submit" id="vbtn">Request my video call</button>
-          </form>
-          <div class="msg" id="vout" role="status" aria-live="polite"></div>
-        </div>
-
       </div>
     </div></section>
   </main>
@@ -141,7 +126,7 @@ const ITEMS=[
 ];
 const REQUIRED=ITEMS.filter(i=>i.req).map(i=>i.id);
 
-let uid=null,version=null,latest={},ver=null,filled=false;
+let uid=null,version=null,latest={},filled=false;
 
 function buildItems(){
   const box=$('items');
@@ -155,26 +140,12 @@ function buildItems(){
   });
 }
 
-function vText(){
-  if(!ver) return 'Not requested yet.';
-  if(ver.status==='requested') return 'Requested. We will contact you to set up the video call.';
-  if(ver.status==='verified') return 'Done. Thank you.';
-  return 'Needs attention. We will contact you.';
-}
-
 function paint(){
   const n=REQUIRED.filter(id=>latest[id]===true).length;
-  const verified=ver&&ver.status==='verified';
   $('sum1').textContent='Required consents: '+n+' of '+REQUIRED.length+(n===REQUIRED.length?' (complete).':'.');
-  $('sum2').textContent='Video call to confirm you are the parent: '+vText();
-  $('sum3').textContent=(n===REQUIRED.length&&verified)
+  $('sum3').textContent=(n===REQUIRED.length)
     ?'You are ready. You can add your children from your account page.'
-    :'You can add a child once all required consents are given and the video call is done.';
-  $('vstatus').textContent='Status: '+vText();
-  const open=!ver||ver.status==='requested';
-  $('phone').disabled=!open;$('times').disabled=!open;$('vbtn').disabled=!open;
-  $('vbtn').textContent=ver?'Update my details':'Request my video call';
-  if(ver&&!filled){$('phone').value=ver.phone||'';$('times').value=ver.best_times||'';}
+    :'You can add a child once all required consents are given.';
   if(!filled){ITEMS.forEach(it=>{$('c_'+it.id).checked=latest[it.id]===true;});filled=true;}
 }
 
@@ -183,8 +154,6 @@ async function refresh(){
     .eq('parent_id',uid).eq('form_version',version).order('created_at',{ascending:false});
   latest={};
   (c.data||[]).forEach(r=>{if(!(r.consent_type in latest)) latest[r.consent_type]=r.granted;});
-  const v=await sb.from('parent_verifications').select('*').eq('parent_id',uid).maybeSingle();
-  ver=v.data||null;
   paint();
 }
 
@@ -236,19 +205,6 @@ $('cf').addEventListener('submit',async(e)=>{
     :'Saved. Thank you.';
 });
 
-$('vf').addEventListener('submit',async(e)=>{
-  e.preventDefault();$('vout').textContent='';
-  const phone=$('phone').value.trim(),times=$('times').value.trim();
-  if(phone.length<7){$('vout').textContent='Please enter a phone number.';return;}
-  $('vbtn').disabled=true;
-  let r;
-  if(!ver) r=await sb.from('parent_verifications').insert({parent_id:uid,phone:phone,best_times:times||null});
-  else r=await sb.from('parent_verifications').update({phone:phone,best_times:times||null}).eq('parent_id',uid);
-  if(r.error){$('vbtn').disabled=false;$('vout').textContent='We could not save that. Please try again.';return;}
-  filled=true;
-  await refresh();
-  $('vout').textContent='Saved. We will contact you to schedule the call.';
-});
 
 load();
 </script>

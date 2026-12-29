@@ -106,25 +106,21 @@ const ROLE={parent:'parent or guardian',tutor:'tutor',admin:'admin'};
 
   if(p.role==='parent'){
     const ok=await sb.rpc('has_required_consents',{p:user.id});
-    const v=await sb.from('parent_verifications').select('status').eq('parent_id',user.id).maybeSingle();
-    const vs=v.data?v.data.status:'none';
     const consentOk=ok.data===true;
     add('Required consents',consentOk?'Complete':'Not complete yet');
-    add('Video call to confirm you are the parent',
-      vs==='verified'?'Done':vs==='requested'?'Requested. We will contact you.':vs==='rejected'?'Needs attention. We will contact you.':'Not requested yet');
-    if(consentOk&&vs==='verified'){
+    if(consentOk){
       $('status').textContent='You are ready. You can add your children now.';
       link('children.html','Your children: add or change');
       link('sessions.html','Your sessions');
     }else{
-      $('status').textContent='Next step: give your consents and request your video call. You can add a child after both are done.';
+      $('status').textContent='Next step: give your consents. You can add a child after that.';
     }
-    link('consent.html',consentOk&&vs!=='none'?'Review or change your consents':'Give consent and request your video call');
+    link('consent.html',consentOk?'Review or change your consents':'Give consent');
   }
 
   if(p.role==='admin'){
     link('admin-matching.html','Admin: matching and hours');
-    link('admin.html','Admin: parents, consents and video calls');
+    link('admin.html','Admin: parents and consents');
     link('admin-tutors.html','Admin: tutors and approval');
   }
 })();

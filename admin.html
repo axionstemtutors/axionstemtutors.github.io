@@ -24,7 +24,7 @@
     </div>
   </header>
   <main id="main">
-    <div class="page-head"><div class="wrap"><h1>Admin: parents</h1><p>Consents and video-call checks. Waiting requests are listed first, oldest first.</p></div></div>
+    <div class="page-head"><div class="wrap"><h1>Admin: parents</h1><p>Consents and children.</p></div></div>
     <section><div class="wrap">
       <div class="form" style="margin-top:0" id="denied" hidden>
         <h2>Admins only</h2>
@@ -32,10 +32,10 @@
       </div>
       <div id="area" hidden>
         <p id="info"></p>
-        <p class="note">Parent email addresses are in Supabase under Authentication, then Users. Only mark someone verified after you have actually spoken with them on a video call.</p>
+        <p class="note">Parent email addresses are in Supabase under Authentication, then Users.</p>
         <div class="msg" id="out" role="status" aria-live="polite"></div>
         <div class="tbl"><table>
-          <thead><tr><th>Parent</th><th>Required consents</th><th>Optional</th><th>Phone and best times</th><th>Video call and dates</th><th>Children</th><th>Actions</th></tr></thead>
+          <thead><tr><th>Parent</th><th>Required consents</th><th>Optional</th><th>Children</th></tr></thead>
           <tbody id="rows"></tbody>
         </table></div>
       </div>
@@ -58,58 +58,29 @@ function cell(tr,text){const td=document.createElement('td');td.textContent=text
 function fd(t){return t?new Date(t).toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'}):'';}
 function yn(v){return v===true?'yes':(v===false?'no':'not answered');}
 
-async function setStatus(id,status,askNote){
-  let note=null;
-  if(askNote){note=window.prompt('Optional note (for example, "video call on Oct 20"). Press Cancel to stop.','');if(note===null)return;}
-  const r=await sb.rpc('admin_set_parent_verification',{p_parent:id,p_status:status,p_note:note});
-  $('out').textContent=r.error?'That did not work: '+r.error.message:'Saved.';
-  await render();
-}
-
 async function render(){
-  const [pr,cs,vr,kr]=await Promise.all([
+  const [pr,cs,kr]=await Promise.all([
     sb.from('profiles').select('id,full_name').eq('role','parent').order('full_name'),
     sb.from('consents').select('parent_id,consent_type,granted,created_at').eq('form_version',version).order('created_at',{ascending:false}),
-    sb.from('parent_verifications').select('*'),
     sb.from('children').select('parent_id,nickname,grade,subjects').order('created_at')
   ]);
-  if(pr.error||cs.error||vr.error||kr.error){$('out').textContent='Could not load the data.';return;}
+  if(pr.error||cs.error||kr.error){$('out').textContent='Could not load the data.';return;}
   const latest={};
   (cs.data||[]).forEach(r=>{const m=latest[r.parent_id]||(latest[r.parent_id]={});if(!(r.consent_type in m))m[r.consent_type]=r.granted;});
   const kmap={};(kr.data||[]).forEach(k=>{(kmap[k.parent_id]||(kmap[k.parent_id]=[])).push(k.nickname+' (grade '+k.grade+': '+k.subjects.join(', ')+')');});
-  const vmap={};(vr.data||[]).forEach(v=>{vmap[v.parent_id]=v;});
   const body=$('rows');body.textContent='';
   let ready=0;
-  const rank=(p)=>{const v=vmap[p.id];return v&&v.status==='requested'?0:(v?1:2);};
-  const list=(pr.data||[]).slice().sort((a,b)=>{
-    const ra=rank(a),rb=rank(b);if(ra!==rb)return ra-rb;
-    const va=vmap[a.id],vb=vmap[b.id];
-    if(va&&vb)return new Date(va.requested_at)-new Date(vb.requested_at);
-    return (a.full_name||'').localeCompare(b.full_name||'');
-  });
+  const list=(pr.data||[]).slice().sort((a,b)=>(a.full_name||'').localeCompare(b.full_name||''));
   list.forEach(p=>{
     const m=latest[p.id]||{};
     const n=REQUIRED.filter(k=>m[k]===true).length;
-    const v=vmap[p.id];
-    if(n===REQUIRED.length&&v&&v.status==='verified')ready++;
+    if(n===REQUIRED.length)ready++;
     const tr=document.createElement('tr');
     cell(tr,(p.full_name||'(no name)')+' ('+p.id.slice(0,8)+')');
     cell(tr,n+' of '+REQUIRED.length);
     cell(tr,'Public first name: '+yn(m.public_first_name));
-    cell(tr,v?(v.phone+(v.best_times?' | '+v.best_times:'')):'none yet');
-    cell(tr,v?(v.status+(v.status==='requested'?' (asked '+fd(v.requested_at)+')':'')
-      +(v.status==='verified'?' (asked '+fd(v.requested_at)+', verified '+fd(v.verified_at)+')':'')
-      +(v.status==='rejected'?' (asked '+fd(v.requested_at)+')':'')
-      +(v.admin_note?' | '+v.admin_note:'')):'not requested');
     cell(tr,(kmap[p.id]||[]).join('; ')||'none');
-    const td=document.createElement('td');
-    if(v){
-      [['Mark verified','verified',true],['Needs attention','rejected',true],['Reset','requested',false]].forEach(a=>{
-        const b=document.createElement('button');b.type='button';b.textContent=a[0];
-        b.addEventListener('click',()=>setStatus(p.id,a[1],a[2]));td.appendChild(b);
-      });
-    }
-    tr.appendChild(td);body.appendChild(tr);
+    body.appendChild(tr);
   });
   $('info').textContent=(pr.data||[]).length+' parent account(s). Ready to add a child: '+ready+'. Wording version: '+version+'.';
 }
