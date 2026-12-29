@@ -65,6 +65,7 @@
             <div id="items"></div>
             <label for="signed">Type your full name as your electronic signature</label>
             <input type="text" id="signed" maxlength="100" required autocomplete="name">
+            <p class="note" id="namehint"></p>
             <label for="rel">Your relationship to the tutor</label>
             <select id="rel" required>
               <option value="">Choose one</option>
@@ -121,6 +122,9 @@ function buildItems(){
   });
 }
 
+const norm=s=>String(s||'').trim().replace(/\s+/g,' ').toLowerCase();
+let signup='';
+
 function bad(title,text){
   $('lead').textContent='';
   $('badtitle').textContent=title;$('badtext').textContent=text;$('bad').hidden=false;
@@ -136,6 +140,8 @@ function bad(title,text){
   if(st!=='ok'){bad('This link cannot be used','Please check that you copied the whole link, or ask the Axion team for a new one.');return;}
   $('tname').textContent=r.data.tutor_first_name;
   $('lead').textContent='Please read and respond for '+r.data.tutor_first_name+'.';
+  signup=r.data.guardian_name||'';
+  $('namehint').textContent='Sign with the parent or guardian name given at sign-up: '+signup+'. If it is wrong, contact the Axion team.';
   buildItems();
   $('area').hidden=false;
 })();
@@ -144,6 +150,7 @@ $('gf').addEventListener('submit',async(e)=>{
   e.preventDefault();$('gout').textContent='';
   const missing=ITEMS.filter(i=>i.req&&!$('c_'+i.id).checked);
   if(missing.length){$('gout').textContent='Please check each item marked required, or close this page if you do not agree.';return;}
+  if(norm($('signed').value)!==norm(signup)){$('gout').textContent='Your signature must match the name given at sign-up: '+signup;return;}
   const items=ITEMS.filter(i=>$('c_'+i.id).checked).map(i=>i.id);
   $('gbtn').disabled=true;
   const r=await sb.rpc('guardian_submit_consent',{

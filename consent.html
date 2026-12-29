@@ -89,6 +89,7 @@
             <div id="items"></div>
             <label for="signed_name">Type your full name as your electronic signature</label>
             <input type="text" id="signed_name" maxlength="100" required autocomplete="name">
+            <p class="note" id="namehint"></p>
             <label class="check"><input type="checkbox" id="adult" required> By signing, I confirm that I am the parent or legal guardian of my child, that I am at least 18 years old, and that I have read and agree to the consents I checked above.</label>
             <button type="submit" id="cbtn">Save my consents</button>
           </form>
@@ -187,12 +188,17 @@ async function refresh(){
   paint();
 }
 
+const norm=s=>String(s||'').trim().replace(/\s+/g,' ').toLowerCase();
+let signup='';
+
 async function load(){
   const s=await sb.auth.getSession();
   if(!s.data.session){$('gate').hidden=false;return;}
   uid=s.data.session.user.id;
-  const pr=await sb.from('profiles').select('role').eq('id',uid).single();
+  const pr=await sb.from('profiles').select('role,full_name').eq('id',uid).single();
   if(pr.error||!pr.data||pr.data.role!=='parent'){$('notparent').hidden=false;return;}
+  signup=pr.data.full_name||'';
+  $('namehint').textContent='Sign with the name on your account: '+signup;
   const v=await sb.rpc('current_consent_version');
   if(v.error){$('notparent').hidden=false;return;}
   version=v.data;
@@ -205,6 +211,7 @@ $('cf').addEventListener('submit',async(e)=>{
   e.preventDefault();$('cout').textContent='';
   const name=$('signed_name').value.trim();
   if(name.length<2){$('cout').textContent='Please type your full name.';return;}
+  if(norm(name)!==norm(signup)){$('cout').textContent='Your signature must match the name on your account: '+signup;return;}
   const first=Object.keys(latest).length===0;
   if(first){
     const missing=ITEMS.filter(i=>i.req&&!$('c_'+i.id).checked);
