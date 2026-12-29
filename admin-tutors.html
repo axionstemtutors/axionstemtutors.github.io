@@ -84,7 +84,7 @@ async function render(){
       const d=document.createElement('details');
       const sm=document.createElement('summary');sm.textContent='Application (updated '+fd(app.updated_at)+')';d.appendChild(sm);
       line(d,'High school: '+app.high_school);
-      line(d,'Why they want to tutor: '+app.why);
+      line(d,'Qualities they would bring: '+app.why);
       Object.entries(app.answers||{}).forEach(([s,v])=>line(d,s+' question: '+v));
       const known=[...(app.languages||[]),app.other_languages].filter(Boolean);
       if(known.length)line(d,'Coding languages: '+known.join(', '));

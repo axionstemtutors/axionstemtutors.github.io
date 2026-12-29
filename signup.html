@@ -26,18 +26,31 @@
 <label class="check"><input type="radio" name="role" value="parent" checked> Parent or guardian</label>
 <label class="check"><input type="radio" name="role" value="tutor"> High school tutor (grades 9-12)</label></fieldset>
 <p class="note">Free 80-minute online sessions. Read how it works <a href="how-it-works.html#parents">for parents</a> or <a href="how-it-works.html#tutors">for tutors</a>.</p>
-<label for="full_name">Your first and last name</label><input type="text" id="full_name" name="full_name" required maxlength="100" autocomplete="name">
+<label for="first_name">First name</label><input type="text" id="first_name" name="first_name" required maxlength="49" autocomplete="given-name">
+<label for="last_name">Last name</label><input type="text" id="last_name" name="last_name" required maxlength="49" autocomplete="family-name">
 <label for="email">Email</label><input type="email" id="email" name="email" required autocomplete="email">
 <label for="password">Password (at least 10 characters)</label><input type="password" id="password" name="password" required minlength="10" autocomplete="new-password">
 <label for="password2">Confirm password</label><input type="password" id="password2" name="password2" required minlength="10" autocomplete="new-password">
 <fieldset id="parentbox"><legend>Parent or guardian</legend>
 <label class="check"><input type="checkbox" id="adult"> I am a parent or legal guardian, and I am at least 18 years old.</label></fieldset>
-<fieldset id="tutorbox" hidden><legend>Tutor details</legend>
+<fieldset id="tutorbox" hidden><legend>Tutor application</legend>
 <label for="grade">Your current grade</label><select id="grade" name="grade"><option value="">Choose one</option><option>9</option><option>10</option><option>11</option><option>12</option></select>
-<p class="note">Subjects you could tutor</p>
+<label for="school">High school you attend</label><input type="text" id="school" maxlength="100">
+<p class="note">Subjects you want to tutor (choose at least one)</p>
 <label class="check"><input type="checkbox" name="subj" value="Math"> Math</label>
 <label class="check"><input type="checkbox" name="subj" value="Science"> Science</label>
 <label class="check"><input type="checkbox" name="subj" value="Computer science"> Computer science</label>
+<label for="why">What qualities would you bring to Axion that would help students grow?</label><textarea id="why" maxlength="2000"></textarea>
+<div id="questions"></div>
+<fieldset id="langbox" hidden><legend>Which coding languages do you know?</legend>
+            <label class="check"><input type="checkbox" name="lang" value="Scratch"> Scratch</label>
+            <label class="check"><input type="checkbox" name="lang" value="Python"> Python</label>
+            <label class="check"><input type="checkbox" name="lang" value="Java"> Java</label>
+            <label class="check"><input type="checkbox" name="lang" value="JavaScript"> JavaScript</label>
+            <label for="otherlang">Others (optional)</label>
+            <input type="text" id="otherlang" maxlength="100">
+          </fieldset>
+<label for="times">Days and times you are free for a short video interview (Eastern Time)</label><textarea id="times" maxlength="300" rows="3"></textarea>
 <label class="check"><input type="checkbox" id="conduct"> I agree to follow the <a href="code-of-conduct.html" target="_blank">code of conduct</a>. My account stays pending until Axion approves me.</label></fieldset>
 <button type="submit" id="btn">Create account</button>
 
@@ -54,6 +67,7 @@
   </footer>
 <script src="vendor/supabase.js"></script>
 <script src="config.js"></script>
+<script src="tutor-fields.js"></script>
 <script>
 const sb=supabase.createClient(AXION_CONFIG.url,AXION_CONFIG.key);
 sb.auth.getSession().then(({data})=>{if(data.session)location.replace('account.html');});
@@ -64,22 +78,29 @@ function sync(){const t=f.elements.role.value==='tutor';
  document.getElementById('tutorbox').hidden=!t;document.getElementById('parentbox').hidden=t;
  ['grade','conduct'].forEach(i=>document.getElementById(i).required=t);
  document.getElementById('adult').required=!t;}
-f.addEventListener('change',sync);sync();
+buildQuestions(document.getElementById('questions'));counter(document.getElementById('why'));
+f.addEventListener('change',()=>{sync();showQuestions();});sync();showQuestions();
 f.addEventListener('submit',async(e)=>{e.preventDefault();show('');
  const v=Object.fromEntries(new FormData(f));
  if(v.password!==v.password2){show('The passwords do not match.');return;}
  if(v.password.length<10){show('Use a password of at least 10 characters.');return;}
- const meta={full_name:v.full_name.trim(),role:v.role};
+ const first=v.first_name.trim(),last=v.last_name.trim();
+ if(!first||!last){show('Please enter your first and last name.');return;}
+ const meta={full_name:first+' '+last,role:v.role};
  if(v.role==='tutor'){meta.grade=Number(v.grade);
-  meta.subjects=[...f.querySelectorAll('input[name=subj]:checked')].map(x=>x.value);}
+  const read=readApplication();
+  if(read.error){show(read.error);return;}
+  meta.subjects=read.row.subjects;meta.application=read.row;}
  btn.disabled=true;
- const {error}=await sb.auth.signUp({email:v.email.trim(),password:v.password,options:{data:meta,emailRedirectTo:location.origin+'/login.html'}});
+ const {data,error}=await sb.auth.signUp({email:v.email.trim(),password:v.password,options:{data:meta,emailRedirectTo:location.origin+'/login.html'}});
  btn.disabled=false;
  if(error){const m=error.message||'';
   if(/database error/i.test(m)){show('We could not create your account. Please check that every field is filled in.');}
   else if(/already registered|already been registered/i.test(m)){show('An account with that email already exists. Try logging in instead.');}
   else{show('We could not create your account: '+m);}
   return;}
+ // Keep the application out of the login token, then go to the account page.
+ if(data.session){await sb.auth.updateUser({data:{application:null}});await sb.auth.refreshSession();location.replace('account.html');return;}
  f.hidden=true;show('Almost done. We sent a confirmation link to your email. Open it, then log in.');
 });
 
