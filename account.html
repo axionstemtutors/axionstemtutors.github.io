@@ -90,16 +90,11 @@ const ROLE={parent:'parent or guardian',tutor:'tutor',admin:'admin'};
       add('Grade',String(t.data.grade));
       add('Subjects',(t.data.subjects||[]).join(', '));
       add('Application status',t.data.status);
-      const g=await sb.from('tutor_guardian_consents').select('id').eq('tutor_id',user.id).limit(1);
-      const gotG=!g.error&&g.data&&g.data.length>0;
       const ap=await sb.from('tutor_applications').select('tutor_id').eq('tutor_id',user.id).maybeSingle();
       add('Application form',ap.data?'Sent':'Not sent yet');
       if(t.data.status==='pending')link('application.html',ap.data?'Review or change your application':'Fill out your tutor application');
-      add('Parent or guardian consent',gotG?'Received':'Not received yet');
       if(t.data.status==='pending'){
-        $('status').textContent=gotG
-          ?'Your parent or guardian has given consent. We will now review your application.'
-          :'Your application is pending. We will send your parent or guardian a consent form before you can tutor.';
+        $('status').textContent='Your application is pending. We will review it and contact you.';
       }else if(t.data.status==='approved'){
         link('sessions.html','Your sessions and available times');
         $('status').textContent='You are approved as a tutor.';
@@ -130,7 +125,7 @@ const ROLE={parent:'parent or guardian',tutor:'tutor',admin:'admin'};
   if(p.role==='admin'){
     link('admin-matching.html','Admin: matching and hours');
     link('admin.html','Admin: parents, consents and video calls');
-    link('admin-tutors.html','Admin: tutors, guardian consent and approval');
+    link('admin-tutors.html','Admin: tutors and approval');
   }
 })();
 

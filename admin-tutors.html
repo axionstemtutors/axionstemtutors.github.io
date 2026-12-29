@@ -26,7 +26,7 @@
     </div>
   </header>
   <main id="main">
-    <div class="page-head"><div class="wrap"><h1>Admin: tutors</h1><p>Guardian consent and approval. Waiting tutors are listed first.</p></div></div>
+    <div class="page-head"><div class="wrap"><h1>Admin: tutors</h1><p>Approval. Waiting tutors are listed first.</p></div></div>
     <section><div class="wrap">
       <div class="form" style="margin-top:0" id="denied" hidden>
         <h2>Admins only</h2>
@@ -34,7 +34,7 @@
       </div>
       <div id="area" hidden>
         <p id="info"></p>
-        <p class="note">How it works: (1) create a guardian link and email it to the guardian from axionstemtutors@gmail.com, (2) the guardian opens the link and gives consent, (3) read the application and hold the interview, (4) the adult advisor ticks the box and approves. The link is shown only once. If you lose it, create a new one.</p>
+        <p class="note">How it works: (1) read the application, (2) hold the interview, (3) tick the box and approve.</p>
         <div class="msg" id="out" role="status" aria-live="polite"></div>
         <div id="cards"></div>
       </div>
@@ -48,33 +48,9 @@
 <script>
 const sb=supabase.createClient(AXION_CONFIG.url,AXION_CONFIG.key);
 const $=(id)=>document.getElementById(id);
-let version=null;
-const links={}; // tutor id -> link, kept only while this page stays open
 
 function fd(t){return t?new Date(t).toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'}):'';}
 function line(parent,text){const p=document.createElement('p');p.textContent=text;parent.appendChild(p);return p;}
-
-function emailText(name,gname,url){
-  return 'Subject: Axion STEM Tutors: please approve '+name+' as a volunteer tutor\n\n'
-   +'Hello '+(gname||'')+',\n\n'
-   +name+' signed up to volunteer as a tutor with Axion STEM Tutors, a free tutoring program for students in grades 2-6. Because tutors are under 18, we need your permission before they can tutor.\n\n'
-   +'Please read and respond here. The link works once and expires in 14 days:\n'+url+'\n\n'
-   +'If you did not expect this email, you can ignore it.\n\n'
-   +'Thank you,\nAxion STEM Tutors';
-}
-
-async function copyText(text,btn){
-  try{await navigator.clipboard.writeText(text);const o=btn.textContent;btn.textContent='Copied';setTimeout(()=>{btn.textContent=o;},1500);}
-  catch(e){$('out').textContent='Copy did not work. Select the text and copy it by hand.';}
-}
-
-async function makeLink(id){
-  const r=await sb.rpc('admin_create_guardian_invite',{p_tutor:id});
-  if(r.error){$('out').textContent='That did not work: '+r.error.message;return;}
-  links[id]=location.origin+location.pathname.replace(/[^\/]*$/,'')+'guardian.html#'+r.data;
-  $('out').textContent='Link created. It is shown below, once.';
-  await render();
-}
 
 async function setStatus(id,status,confirmed,note){
   const r=await sb.rpc('admin_set_tutor_status',{p_tutor:id,p_status:status,p_call_confirmed:confirmed,p_note:note});
@@ -83,39 +59,23 @@ async function setStatus(id,status,confirmed,note){
 }
 
 async function render(){
-  const [tp,pr,gc,iv,ap]=await Promise.all([
-    sb.from('tutor_profiles').select('id,grade,subjects,guardian_name,guardian_email,status,approved_at,admin_note,created_at'),
+  const [tp,pr,ap]=await Promise.all([
+    sb.from('tutor_profiles').select('id,grade,subjects,status,approved_at,admin_note,created_at'),
     sb.from('profiles').select('id,full_name').eq('role','tutor'),
-    sb.from('tutor_guardian_consents').select('tutor_id,signed_name,relationship,guardian_phone,items,form_version,created_at').order('created_at',{ascending:false}),
-    sb.from('tutor_guardian_invites').select('tutor_id,expires_at,used_at,created_at').order('created_at',{ascending:false}),
     sb.from('tutor_applications').select('tutor_id,high_school,why,answers,interview_times,languages,other_languages,updated_at')
   ]);
-  if(tp.error||pr.error||gc.error||iv.error||ap.error){$('out').textContent='Could not load the data.';return;}
+  if(tp.error||pr.error||ap.error){$('out').textContent='Could not load the data.';return;}
   const names={};(pr.data||[]).forEach(p=>{names[p.id]=p.full_name||'(no name)';});
-  const cons={};(gc.data||[]).forEach(c=>{if(!cons[c.tutor_id])cons[c.tutor_id]=c;});
-  const inv={};(iv.data||[]).forEach(i=>{if(!inv[i.tutor_id])inv[i.tutor_id]=i;});
   const apps={};(ap.data||[]).forEach(x=>{apps[x.tutor_id]=x;});
   const order={pending:0,approved:1,rejected:2};
   const list=(tp.data||[]).slice().sort((a,b)=>(order[a.status]-order[b.status])||(new Date(a.created_at||0)-new Date(b.created_at||0)));
   const cards=$('cards');cards.textContent='';
   list.forEach(t=>{
     const name=names[t.id]||'(no name)';
-    const first=name.split(' ')[0];
-    const c=cons[t.id],i=inv[t.id];
-    const hasCurrent=c&&c.form_version===version;
     const card=document.createElement('div');card.className='card';
     const h=document.createElement('h3');h.textContent=name+' ('+t.id.slice(0,8)+')';
     const pill=document.createElement('span');pill.className='pill';pill.textContent=t.status;h.appendChild(pill);card.appendChild(h);
     line(card,'Grade '+t.grade+' | '+(t.subjects||[]).join(', '));
-    line(card,'Guardian given at sign-up: '+(t.guardian_name||'')+' | '+(t.guardian_email||''));
-    if(c){
-      line(card,'Guardian consent: received '+fd(c.created_at)+', signed by '+c.signed_name+' ('+c.relationship+'), phone '+c.guardian_phone+(hasCurrent?'':' (older form version)'));
-    }else{
-      line(card,'Guardian consent: not received yet');
-    }
-    if(i){
-      line(card,'Latest link: created '+fd(i.created_at)+(i.used_at?', used '+fd(i.used_at):', expires '+fd(i.expires_at)));
-    }
     if(t.status==='approved')line(card,'Approved '+fd(t.approved_at)+(t.admin_note?' | '+t.admin_note:''));
     if(t.status==='rejected'&&t.admin_note)line(card,'Note: '+t.admin_note);
 
@@ -132,23 +92,6 @@ async function render(){
       card.appendChild(d);
     }else{
       line(card,'Application: not sent yet');
-    }
-
-    const b1=document.createElement('button');b1.type='button';
-    b1.textContent=i&&!i.used_at?'Replace guardian link':'Create guardian link';
-    b1.addEventListener('click',()=>makeLink(t.id));card.appendChild(b1);
-
-    if(links[t.id]){
-      const box=document.createElement('div');
-      line(box,'Guardian link (shown once, send it to '+(t.guardian_email||'the guardian')+'):');
-      const inp=document.createElement('input');inp.type='text';inp.readOnly=true;inp.value=links[t.id];box.appendChild(inp);
-      const cb=document.createElement('button');cb.type='button';cb.textContent='Copy link';
-      cb.addEventListener('click',()=>copyText(links[t.id],cb));box.appendChild(cb);
-      line(box,'Email you can copy and send:');
-      const ta=document.createElement('textarea');ta.readOnly=true;ta.value=emailText(first,t.guardian_name,links[t.id]);box.appendChild(ta);
-      const cb2=document.createElement('button');cb2.type='button';cb2.textContent='Copy email';
-      cb2.addEventListener('click',()=>copyText(ta.value,cb2));box.appendChild(cb2);
-      card.appendChild(box);
     }
 
     if(t.status!=='approved'){
@@ -181,7 +124,7 @@ async function render(){
     cards.appendChild(card);
   });
   const waiting=list.filter(t=>t.status==='pending').length;
-  $('info').textContent=list.length+' tutor application(s). Waiting: '+waiting+'. Tutor form version: '+version+'.';
+  $('info').textContent=list.length+' tutor application(s). Waiting: '+waiting+'.';
 }
 
 (async()=>{
@@ -189,9 +132,6 @@ async function render(){
   if(!s.data.session){$('denied').hidden=false;return;}
   const me=await sb.from('profiles').select('role').eq('id',s.data.session.user.id).single();
   if(me.error||!me.data||me.data.role!=='admin'){$('denied').hidden=false;return;}
-  const v=await sb.rpc('current_tutor_form_version');
-  if(v.error){$('denied').hidden=false;return;}
-  version=v.data;
   $('area').hidden=false;
   await render();
 })();

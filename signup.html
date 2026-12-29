@@ -38,9 +38,7 @@
 <label class="check"><input type="checkbox" name="subj" value="Math"> Math</label>
 <label class="check"><input type="checkbox" name="subj" value="Science"> Science</label>
 <label class="check"><input type="checkbox" name="subj" value="Computer science"> Computer science</label>
-<label for="guardian_name">Parent or guardian name</label><input type="text" id="guardian_name" name="guardian_name" maxlength="100">
-<label for="guardian_email">Parent or guardian email</label><input type="email" id="guardian_email" name="guardian_email">
-<label class="check"><input type="checkbox" id="knows"> My parent or guardian knows I am signing up. My account stays pending until they give consent and Axion approves me.</label></fieldset>
+<label class="check"><input type="checkbox" id="conduct"> I agree to follow the <a href="code-of-conduct.html" target="_blank">code of conduct</a>. My account stays pending until Axion approves me.</label></fieldset>
 <button type="submit" id="btn">Create account</button>
 
 </form>
@@ -64,24 +62,21 @@ const show=(m)=>{out.textContent=m};
 const f=document.getElementById('f'),btn=document.getElementById('btn');
 function sync(){const t=f.elements.role.value==='tutor';
  document.getElementById('tutorbox').hidden=!t;document.getElementById('parentbox').hidden=t;
- ['grade','guardian_name','guardian_email','knows'].forEach(i=>document.getElementById(i).required=t);
+ ['grade','conduct'].forEach(i=>document.getElementById(i).required=t);
  document.getElementById('adult').required=!t;}
 f.addEventListener('change',sync);sync();
 f.addEventListener('submit',async(e)=>{e.preventDefault();show('');
  const v=Object.fromEntries(new FormData(f));
  if(v.password!==v.password2){show('The passwords do not match.');return;}
  if(v.password.length<10){show('Use a password of at least 10 characters.');return;}
- const norm=s=>s.trim().toLowerCase().replace(/\+[^@]*@/,'@');
- if(v.role==='tutor'&&norm(v.email)===norm(v.guardian_email)){show('The parent or guardian email must be different from your own email.');return;}
  const meta={full_name:v.full_name.trim(),role:v.role};
  if(v.role==='tutor'){meta.grade=Number(v.grade);
-  meta.subjects=[...f.querySelectorAll('input[name=subj]:checked')].map(x=>x.value);
-  meta.guardian_name=v.guardian_name.trim();meta.guardian_email=v.guardian_email.trim();}
+  meta.subjects=[...f.querySelectorAll('input[name=subj]:checked')].map(x=>x.value);}
  btn.disabled=true;
  const {error}=await sb.auth.signUp({email:v.email.trim(),password:v.password,options:{data:meta,emailRedirectTo:location.origin+'/login.html'}});
  btn.disabled=false;
  if(error){const m=error.message||'';
-  if(/database error/i.test(m)){show('We could not create your account. Please check that every field is filled in, and that the parent or guardian email is different from your own.');}
+  if(/database error/i.test(m)){show('We could not create your account. Please check that every field is filled in.');}
   else if(/already registered|already been registered/i.test(m)){show('An account with that email already exists. Try logging in instead.');}
   else{show('We could not create your account: '+m);}
   return;}
