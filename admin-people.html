@@ -7,7 +7,7 @@
   <meta name="robots" content="noindex">
   <link rel="icon" type="image/png" href="favicon.png">
   <link rel="stylesheet" href="styles.css?v=3">
-  <link rel="stylesheet" href="forms.css?v=2">
+  <link rel="stylesheet" href="forms.css?v=3">
   <style>
     .tbl{overflow-x:auto;margin-top:1rem}
     .tbl table{border-collapse:collapse;width:100%;min-width:900px}
@@ -53,22 +53,35 @@ const $=(id)=>document.getElementById(id);
 const hrs=(m)=>(m/60).toFixed(1);
 const list=(a)=>(a||[]).join(', ')||'none';
 const VIEWS={
-  tutors:{label:'Tutors',cols:['Name','Email','Grade','High school','Subjects','Status','Approved hours','Hours waiting'],
-    row:t=>[t.name,t.email,t.grade,t.school||'',list(t.subjects),t.status,hrs(t.approved),hrs(t.waiting)]},
+  tutors:{label:'Tutors',cols:['Name','Email','Grade','High school','Subjects','Status','Approved hours','Hours waiting','This month','Past months met','Actions'],
+    row:t=>[t.name,t.email,t.grade,t.school||'',list(t.subjects),t.paused?'paused':t.status,hrs(t.approved),hrs(t.waiting),
+      t.c.days+' days offered, '+t.c.done+' sessions'+(t.c.excused.length?' (excused: '+t.c.excused.join(', ')+')':''),
+      t.c.met+' of '+t.c.counted+(t.c.misses>=2?' - PAUSE suggested':t.c.misses===1?' - send reminder':''),
+      t.status==='approved'?actions(t):'']},
   parents:{label:'Parents',cols:['Name','Email','Consent','Children'],
     row:p=>[p.name,p.email,p.consent?'complete':'not complete',list(p.children)]},
   students:{label:'Students',cols:['Name','Grade','Subjects','Parent','Parent email','Tutors','Hours tutored'],
     row:k=>[k.name,k.grade,list(k.subjects),k.parent,k.email,list(k.tutors),hrs(k.minutes)]}
 };
 let data=null,view='tutors';
+function actions(t){
+  const box=document.createElement('div');
+  const add=(label,fn,args)=>{const b=document.createElement('button');b.type='button';b.textContent=label;
+    b.addEventListener('click',async()=>{const r=await sb.rpc(fn,args);if(r.error){$('out').textContent='That did not work.';return;}
+      const d=await sb.rpc('admin_people');if(!d.error){data=d.data;draw();}});box.appendChild(b);};
+  add(t.paused?'Resume':'Pause','admin_set_tutor_paused',{p_tutor:t.id,p_paused:!t.paused});
+  add('Excuse this month','admin_excuse_tutor',{p_tutor:t.id,p_months_ahead:0});
+  add('Excuse next month','admin_excuse_tutor',{p_tutor:t.id,p_months_ahead:1});
+  return box;
+}
 function draw(){
   const v=VIEWS[view],q=$('find').value.trim().toLowerCase();
   const head=$('head');head.textContent='';
   const hr=head.insertRow();v.cols.forEach(c=>{const th=document.createElement('th');th.textContent=c;hr.appendChild(th);});
   const body=$('rows');body.textContent='';
   let n=0;
-  data[view].map(v.row).filter(r=>!q||r.join(' ').toLowerCase().includes(q)).forEach(r=>{
-    const tr=body.insertRow();r.forEach(c=>{tr.insertCell().textContent=c;});n++;
+  data[view].map(v.row).filter(r=>!q||r.filter(c=>typeof c!=='object').join(' ').toLowerCase().includes(q)).forEach(r=>{
+    const tr=body.insertRow();r.forEach(c=>{tr.insertCell().append(c);});n++;
   });
   $('out').textContent=n?'':'Nothing to show.';
   Array.from($('tabs').children).forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.view===view));});

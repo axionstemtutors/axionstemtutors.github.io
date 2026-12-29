@@ -47,6 +47,9 @@ const day=(t)=>new Date(t).toLocaleDateString(undefined,{year:'numeric',month:'l
   if(r.error){$('out').textContent='Could not load your hours.';return;}
   const done=r.data.filter(x=>x.status==='completed').sort((a,b)=>new Date(a.starts_at)-new Date(b.starts_at));
   if(!done.length){$('out').textContent='You have no approved hours yet.';return;}
+  const c=await sb.rpc('my_commitment');
+  if(c.error){$('out').textContent='Could not check your monthly commitment.';return;}
+  if(c.data.counted&&c.data.met*2<=c.data.counted){$('out').textContent='Your certificate unlocks once you meet the monthly commitment in most months. Met so far: '+c.data.met+' of '+c.data.counted+'.';return;}
   $('name').textContent=p.data.full_name;
   $('hours').textContent=(done.reduce((n,x)=>n+x.minutes,0)/60).toFixed(1)+' hours';
   $('range').textContent=day(done[0].starts_at)+' to '+day(done[done.length-1].starts_at);

@@ -7,7 +7,7 @@
   <meta name="robots" content="noindex">
   <link rel="icon" type="image/png" href="favicon.png">
   <link rel="stylesheet" href="styles.css?v=3">
-  <link rel="stylesheet" href="forms.css?v=2">
+  <link rel="stylesheet" href="forms.css?v=3">
 </head>
 <body>
   <a class="skip" href="#main">Skip to main content</a>
@@ -23,8 +23,8 @@
       <div class="msg" id="out" role="status" aria-live="polite"></div>
       <div class="form" id="avail" hidden>
         <h2>Times you can tutor</h2>
-        <p class="sub">Once a month, add the start times you are free next month.</p>
-        <form id="sf"><label for="start">Start date and time</label><input type="datetime-local" id="start" required><button type="submit">Add time</button></form>
+        <p class="sub">Once a month, add the start times you are free next month: at least 4, on different days. Sessions can start from 8:00 AM to 8:00 PM.</p>
+        <form id="sf"><label for="day">Date</label><input type="date" id="day" required><label for="time">Start time</label><select id="time" required><option value="">Choose a time</option></select><button type="submit">Add time</button></form>
         <div id="slots"></div>
       </div>
       <div id="list"></div>
@@ -82,9 +82,10 @@ async function render(){
     (s.data||[]).forEach(k=>{const p=el(box,'p',when(k.starts_at)+' ');button(p,'Remove',async()=>{await sb.from('availability_slots').delete().eq('id',k.id);await render();});});
   }
 }
+for(let m=480;m<=1200;m+=30){const h=Math.floor(m/60),mm=m%60?'30':'00';$('time').add(new Option((h%12||12)+':'+mm+(h<12?' AM':' PM'),String(h).padStart(2,'0')+':'+mm));}
 $('sf').addEventListener('submit',async(e)=>{
   e.preventDefault();
-  const r=await sb.from('availability_slots').insert({tutor_id:uid,starts_at:new Date($('start').value).toISOString()});
+  const r=await sb.from('availability_slots').insert({tutor_id:uid,starts_at:new Date($('day').value+'T'+$('time').value).toISOString()});
   $('out').textContent=r.error?'Could not add that time. It must be in the future, within 10 weeks, and not already added.':'Time added.';
   await render();
 });
