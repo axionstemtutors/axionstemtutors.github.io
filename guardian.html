@@ -44,7 +44,7 @@
             <li>Name, email address, grade, high school, subjects they can tutor, and when they are available</li>
             <li>Their written answers on the tutor application</li>
             <li>Attendance and session length, used for volunteer hour records and certificates</li>
-            <li>Their voice, and video if their camera is on, during sessions, and audio recordings of sessions</li>
+            <li>Their voice, and video if their camera is on, during sessions</li>
           </ul>
           <h3>What we promise</h3>
           <ul>
@@ -56,7 +56,7 @@
           </ul>
           <h3>Your rights</h3>
           <p>You may at any time review the information we have about your teen, ask us to correct or delete it, or withdraw your consent. If you withdraw consent, your teen can no longer tutor. Use our <a href="contact.html">contact form</a> and choose Privacy request.</p>
-          <p class="note">See also our <a href="privacy.html">privacy policy</a>, <a href="recording.html">recording policy</a>, <a href="child-safety.html">child safety policy</a>, and <a href="code-of-conduct.html">code of conduct</a>. This form records how Axion works and what you agree to. It does not ask you to give up any legal rights.</p>
+          <p class="note">See also our <a href="privacy.html">privacy policy</a>, <a href="child-safety.html">child safety policy</a>, and <a href="code-of-conduct.html">code of conduct</a>. This form records how Axion works and what you agree to. It does not ask you to give up any legal rights.</p>
         </div>
 
         <div class="form">
@@ -97,14 +97,12 @@ const token=decodeURIComponent((location.hash||'').slice(1)).trim();
 const ITEMS=[
  {id:'tutor_role',req:true,title:'Volunteer tutor role',
   text:'I approve my teen serving as a volunteer tutor for students in grades 2-6. I understand that tutors are volunteers and not certified teachers, and that Axion may end a tutor\u2019s participation at any time.'},
- {id:'recording',req:true,title:'Session recording',
-  text:'The audio of every session is recorded for safety and quality, so my teen\u2019s voice will be in the recordings. Video and screens are not recorded. My teen starts Axion\u2019s recorder, which uploads the audio to Axion without saving a file on their device. Axion\u2019s copies are viewed only by its adult advisor and authorized reviewers, never posted publicly or used for marketing, and deleted after 14 days unless a safety or legal matter requires keeping one longer.'},
  {id:'conduct',req:true,title:'Rules for tutors',
-  text:'My teen will follow Axion\u2019s code of conduct, including its recording rules: no private messaging, no contact with students or families outside the platform, first names or nicknames only, and reporting any concern to an Axion adult.'},
+  text:'My teen will follow Axion\u2019s code of conduct, including: no recording of sessions, no private messaging, no contact with students or families outside the platform, first names or nicknames only, and reporting any concern to an Axion adult.'},
  {id:'data',req:true,title:'Information and service providers',
   text:'Axion may collect and use the information described above to schedule sessions, keep sessions safe, and keep volunteer hour records and certificates. Axion uses service providers (such as its video platform, hosting, and email) who may handle my teen\u2019s information only to help Axion provide the service. Axion will not share it with anyone else without separate permission from me.'},
  {id:'supervision',req:true,title:'Adult oversight',
-  text:'I understand that parents of students may observe any session, that Axion\u2019s adult advisor or an Axion admin (such as the president or vice president) may join any session, and that the adult advisor reviews recordings.'},
+  text:'I understand that parents of students may observe any session, that Axion\u2019s adult advisor or an Axion admin (such as the president or vice president) may join any session.'},
  {id:'hours_training',req:true,title:'Training and volunteer hours',
   text:'My teen will complete Axion\u2019s tutor training before tutoring. My teen reports the minutes they tutored after each session, and Axion approves them.'},
  {id:'public_first_name',req:false,title:'Public recognition (optional)',

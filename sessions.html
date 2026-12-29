@@ -62,7 +62,6 @@ async function render(){
     el(c,'h3',when(x.starts_at)+' | '+x.subject);
     el(c,'p',role==='tutor'?'Student: '+(x.nickname||'removed')+(x.grade?', grade '+x.grade:''):'Tutor: '+x.tutor_name+(x.nickname?' | For: '+x.nickname:''));
     el(c,'p','Status: '+(x.status==='proposed'?'waiting for the parent to accept':x.status==='reported'?'waiting for hours to be approved':x.status)+(x.minutes?' ('+x.minutes+' minutes)':''));
-    if(role==='tutor'&&x.room){const l=el(el(c,'p'),'a','Record this session (required)');l.href='record.html?s='+x.id;l.target='_blank';}
     if(x.room){const a=el(el(c,'p'),'a','Join the video session');a.href='https://meet.jit.si/'+x.room;a.target='_blank';a.rel='noopener noreferrer';}
     if(role==='parent'&&x.status==='proposed'){
       button(c,'Accept',()=>act('answer_session',{p_id:x.id,p_action:'accept'}));

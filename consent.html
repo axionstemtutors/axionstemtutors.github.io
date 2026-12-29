@@ -52,7 +52,7 @@
             <li>Your child&rsquo;s first name or a nickname you choose, and grade level</li>
             <li>Subjects your child wants help with</li>
             <li>Participation in sessions, including your child&rsquo;s voice, and video if the camera is on, plus anything shared on screen or in chat</li>
-            <li>Audio recordings of sessions (see 3.3 below)</li>
+            
             <li>Attendance and session length, used for volunteer hour records and totals</li>
           </ul>
           <p>We do not collect last names, home addresses, school names, photos, or birthdates for children.</p>
@@ -68,7 +68,7 @@
           <h3>5. Your responsibilities</h3>
           <ul>
             <li>Keep session links private, and do not share them.</li>
-            <li>Do not record sessions on your own devices, or share session content.</li>
+            <li>Do not record sessions, or share session content.</li>
             <li>Make sure a parent or guardian is nearby during sessions, and available if needed.</li>
             <li>Be respectful to our volunteer tutors, and follow our policies and tutor code of conduct.</li>
             <li>Tell us right away if you have a concern, or if your contact information changes.</li>
@@ -85,7 +85,7 @@
 
         <div class="form">
           <h2>Step 1. Your consents (section 3)</h2>
-          <p class="sub">Items marked required are needed for your child to take part. Read more in our <a href="privacy.html">privacy policy</a>, <a href="coppa.html">notice to parents</a>, <a href="recording.html">recording policy</a> and <a href="child-safety.html">child safety policy</a>. This page records how Axion works and what you agree to. It does not ask you to give up any legal rights. You can change your choices later by returning to this page.</p>
+          <p class="sub">Items marked required are needed for your child to take part. Read more in our <a href="privacy.html">privacy policy</a>, <a href="coppa.html">notice to parents</a> and <a href="child-safety.html">child safety policy</a>. This page records how Axion works and what you agree to. It does not ask you to give up any legal rights. You can change your choices later by returning to this page.</p>
           <form id="cf">
             <div id="items"></div>
             <label for="signed_name">Type your full name as your electronic signature</label>
@@ -132,13 +132,11 @@ const ITEMS=[
   text:'I agree that Axion STEM Tutors may collect and use the information in Section 2 to schedule and run tutoring sessions, keep sessions safe, and keep volunteer hour records.'},
  {id:'video_audio',req:true,title:'3.2 Video and audio participation',
   text:'Sessions take place over live video and audio. My child\u2019s camera is optional, and audio-only is always allowed.'},
- {id:'recording',req:true,title:'3.3 Session recording',
-  text:'Every session is recorded for safety and quality. Only audio is recorded, not video or screens. My child\u2019s tutor starts Axion\u2019s recorder, which uploads the audio to Axion without saving a file on the tutor\u2019s device. Axion stores recordings securely, lets only its adult advisor and authorized reviewers view them, and deletes them after 14 days, unless a safety or legal matter requires keeping one longer. Recordings are never posted publicly or used for marketing. If I do not consent to recording, Axion cannot offer sessions to my child.'},
- {id:'tutor_volunteers',req:true,title:'3.4 Instruction by a high school volunteer tutor',
+ {id:'tutor_volunteers',req:true,title:'3.3 Instruction by a high school volunteer tutor',
   text:'I understand that my child\u2019s tutor is a high school student in grades 9-12 who volunteers their time, and not a certified teacher.'},
- {id:'service_providers',req:true,title:'3.5 Service providers',
+ {id:'service_providers',req:true,title:'3.4 Service providers',
   text:'I understand that Axion uses service providers to run sessions (such as its video platform, hosting, and email), and that they may handle my child\u2019s information only to help Axion provide the service. Axion will not share my child\u2019s information with anyone else without separate permission from me.'},
- {id:'public_first_name',req:false,title:'3.6 Public use of my child\u2019s first name or work',
+ {id:'public_first_name',req:false,title:'3.5 Public use of my child\u2019s first name or work',
   text:'Yes, Axion may share my child\u2019s first name or work in newsletters or on social media, but only with my written approval each time. If I leave this unchecked, Axion will not do this.'}
 ];
 const REQUIRED=ITEMS.filter(i=>i.req).map(i=>i.id);

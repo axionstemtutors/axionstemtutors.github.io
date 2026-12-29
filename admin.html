@@ -51,7 +51,7 @@
 <script>
 const sb=supabase.createClient(AXION_CONFIG.url,AXION_CONFIG.key);
 const $=(id)=>document.getElementById(id);
-const REQUIRED=['data_collection','video_audio','recording','tutor_volunteers','service_providers'];
+const REQUIRED=['data_collection','video_audio','tutor_volunteers','service_providers'];
 let version=null;
 
 function cell(tr,text){const td=document.createElement('td');td.textContent=text;tr.appendChild(td);return td;}
