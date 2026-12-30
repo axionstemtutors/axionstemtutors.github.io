@@ -45,7 +45,8 @@ const day=(t)=>new Date(t).toLocaleDateString(undefined,{year:'numeric',month:'l
   if(p.error||p.data.role!=='tutor'){$('out').textContent='Certificates are for tutor accounts.';return;}
   const r=await sb.rpc('my_sessions');
   if(r.error){$('out').textContent='Could not load your hours.';return;}
-  const done=r.data.filter(x=>x.status==='completed').sort((a,b)=>new Date(a.starts_at)-new Date(b.starts_at));
+  const seen=new Set();
+  const done=r.data.filter(x=>x.status==='completed'&&!seen.has(x.starts_at)&&seen.add(x.starts_at)).sort((a,b)=>new Date(a.starts_at)-new Date(b.starts_at));
   if(!done.length){$('out').textContent='You have no approved hours yet.';return;}
   const c=await sb.rpc('my_commitment');
   if(c.error){$('out').textContent='Could not check your monthly commitment.';return;}

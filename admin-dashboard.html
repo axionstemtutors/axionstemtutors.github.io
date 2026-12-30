@@ -53,14 +53,14 @@ function todo(text,href){const a=el(el($('todo'),'li'),'a',text);a.href=href;}
 async function load(){
   const [d,m]=await Promise.all([sb.rpc('admin_dashboard'),sb.from('contact_messages').select('*').order('handled').order('created_at',{ascending:false}).limit(100)]);
   if(d.error||m.error){$('area').hidden=true;$('denied').hidden=false;return;}
-  const pr=await sb.rpc('admin_requests');
+  const pr=await sb.rpc('admin_classes');
   const x=d.data,unread=m.data.filter(k=>!k.handled).length;
   $('todo').textContent='';
   todo(unread+' new messages','#msgs');
-  todo(((pr.data&&pr.data.requests)||[]).length+' session requests from parents','admin-matching.html');
+  todo(((pr.data&&pr.data.waiting)||[]).length+' students waiting for approval','admin-matching.html');
+  todo('Tutors with no students this month: '+((pr.data&&pr.data.idle)||[]).length,'admin-matching.html');
   todo(x.applications+' tutor applications waiting','admin-tutors.html');
   todo(x.hours+' session reports waiting for approval','admin-matching.html');
-  todo(x.unanswered+' sessions waiting for a parent to answer','admin-matching.html');
   const li=el($('todo'),'li');
   if(!x.behind.length)el(li,'span','0 tutors behind');
   else{const det=el(li,'details');el(det,'summary',x.behind.length+(x.behind.length===1?' tutor behind':' tutors behind'));

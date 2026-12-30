@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Your sessions | Axion STEM Tutors</title>
+  <title>Your classes | Axion STEM Tutors</title>
   <meta name="robots" content="noindex">
   <link rel="icon" type="image/png" href="favicon.png">
   <link rel="stylesheet" href="styles.css?v=3">
@@ -18,24 +18,28 @@
     </div>
   </header>
   <main id="main">
-    <div class="page-head"><div class="wrap"><h1>Your sessions</h1><p>Times are shown in your own time zone. Each session lasts 60 minutes.</p></div></div>
+    <div class="page-head"><div class="wrap"><h1>Your classes</h1><p>Times are shown in your own time zone. Each class lasts 60 minutes.</p></div></div>
     <section><div class="wrap">
       <div class="msg" id="out" role="status" aria-live="polite"></div>
       <div class="form" id="avail" hidden>
-        <h2>Times you can tutor</h2>
-        <p class="sub">Once a month, add the start times you are free next month: at least 4, on different days. Sessions can start from 8:00 AM to 8:00 PM.</p>
-        <label for="max">Most sessions I want each month</label><select id="max"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select><p class="note">Your start times are only options. You will not be booked for more sessions than this.</p>
-        <form id="sf"><div id="subjwrap" hidden><label for="slotsubj">Subject for this time</label><select id="slotsubj"></select></div><label for="day">Date</label><input type="date" id="day" required><label for="time">Start time</label><select id="time" required><option value="">Choose a time</option></select><button type="submit">Add time</button></form>
-        <div id="slots"></div>
+        <h2>Create a class</h2>
+        <p class="sub">Each class is 60 minutes for up to 3 students. Offer classes on at least 4 different days a month, at least 3 days ahead.</p>
+        <label for="max">Most classes I want to teach each month</label><select id="max"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select>
+        <form id="sf"><label for="csubj">Subject</label><select id="csubj" required></select>
+          <label for="band">Grades</label><select id="band"><option value="2-3">Grades 2-3</option><option value="4">Grade 4</option><option value="5-6">Grades 5-6</option></select>
+          <label for="topic">Topic</label><select id="topic" required></select>
+          <label for="day">Date</label><input type="date" id="day" required><label for="time">Start time</label><select id="time" required><option value="">Choose a date first</option></select>
+          <button type="submit">Create class</button></form>
+        <h2>Your classes</h2><div id="classes"></div>
         <h2>Your subjects</h2>
         <div id="mine"></div>
         <div id="addsubj" hidden><label for="newsubj">Ask to add a subject</label><select id="newsubj"></select>
           <div id="newq" hidden><label for="newans" id="newlabel"></label><textarea id="newans" maxlength="2000"></textarea><p class="note" id="newcount"></p><button type="button" id="reqbtn" disabled>Request this subject</button></div></div>
       </div>
-      <div class="form" id="ask" hidden>
-        <h2>Request a session</h2>
-        <p class="sub">One session per child each week. Axion approves each request.</p>
-        <div id="reqs"></div><div id="open"></div>
+      <div class="form" id="join" hidden>
+        <h2>Join a class</h2>
+        <p class="sub">One class per child each week. You can join or leave until 24 hours before it starts.</p>
+        <div id="open"></div>
       </div>
       <div id="list"></div>
       <p><a href="account.html">Back to your account</a></p>
@@ -62,32 +66,15 @@ async function act(name,args){
   $('out').textContent=r.error?'That did not work: '+r.error.message:'Saved.';
   await render();
 }
-let uid=null,role=null;
-const opened=new Set();
-async function asking(){
-  const [o,q]=await Promise.all([sb.rpc('parent_open_times'),sb.rpc('my_requests')]);
-  if(o.error||q.error)return;
-  $('ask').hidden=false;
-  const mine=$('reqs');mine.textContent='';
-  (q.data||[]).forEach(r=>{const p=el(mine,'p',r.child_name+': '+when(r.starts_at)+' | '+r.subject+' with '+r.tutor_name+' | waiting for approval ');button(p,'Cancel request',()=>act('cancel_request',{p_id:r.id}));});
-  const box=$('open');box.textContent='';
-  const kids={};(o.data||[]).forEach(k=>{(kids[k.child_id]=kids[k.child_id]||[]).push(k);});
-  if(!(o.data||[]).length)el(box,'p','No times to request right now.');
-  Object.entries(kids).forEach(([id,list])=>{
-    const det=el(box,'details');det.open=opened.has(id);det.addEventListener('toggle',()=>{det.open?opened.add(id):opened.delete(id);});
-    el(det,'summary','Times for '+list[0].child_name+' ('+list.length+')');
-    list.forEach(k=>{const p=el(det,'p',when(k.starts_at)+' | '+k.subject+' with '+k.tutor_name+' ');
-      button(p,'Request',()=>act('request_time',{p_slot:k.slot_id,p_child:k.child_id,p_subject:k.subject}));});
-  });
-}
+function video(parent,room){const a=el(el(parent,'p'),'a','Join the video class');a.href=AXION_CONFIG.video+room;a.target='_blank';a.rel='noopener noreferrer';}
+let uid=null,role=null,TOPICS={};
 async function subjects(){
   const [t,q]=await Promise.all([sb.from('tutor_profiles').select('subjects').eq('id',uid).maybeSingle(),
     sb.from('tutor_subject_requests').select('subject').eq('tutor_id',uid)]);
   const mine=(t.data&&t.data.subjects)||[],asked=((q.data)||[]).map(x=>x.subject);
-  const pick=$('slotsubj'),was=pick.value;pick.textContent='';mine.forEach(s=>pick.add(new Option(s,s)));if(mine.includes(was))pick.value=was;
-  $('subjwrap').hidden=mine.length<2;
+  const pick=$('csubj'),was=pick.value;pick.textContent='';mine.forEach(s=>pick.add(new Option(s,s)));if(mine.includes(was))pick.value=was;topics();
   const box=$('mine');box.textContent='';
-  mine.forEach(s=>{const p=el(box,'p',s+' ');if(mine.length>1)button(p,'Remove',async()=>{if(confirm('Remove '+s+'? Your open '+s+' times will be deleted. Booked sessions stay.'))await act('remove_subject',{p_subject:s});});});
+  mine.forEach(s=>{const p=el(box,'p',s+' ');if(mine.length>1)button(p,'Remove',async()=>{if(confirm('Remove '+s+'? Your empty '+s+' classes will be deleted.'))await act('remove_subject',{p_subject:s});});});
   asked.forEach(s=>el(box,'p',s+': waiting for Axion to approve'));
   const left=Object.keys(QUESTIONS).filter(s=>!mine.includes(s)&&!asked.includes(s));
   const n=$('newsubj');n.textContent='';n.add(new Option('Choose a subject',''));left.forEach(s=>n.add(new Option(s,s)));
@@ -99,51 +86,81 @@ function newSubject(){
   $('newcount').textContent=n+' / '+MAXWORDS+' words'+(n<MINSUBJ?' (at least '+MINSUBJ+')':n>MAXWORDS?' (too long)':'');
   $('reqbtn').disabled=!s||n<MINSUBJ||n>MAXWORDS;
 }
+function topics(){
+  const list=((TOPICS[$('csubj').value]||{})[$('band').value])||[],pick=$('topic'),was=pick.value;
+  pick.textContent='';list.forEach(t=>pick.add(new Option(t,t)));if(list.includes(was))pick.value=was;
+}
+function times(){
+  const d=new Date($('day').value+'T12:00'),pick=$('time');pick.textContent='';pick.add(new Option('Choose a time',''));
+  if(isNaN(d))return;
+  for(let m=(d.getDay()%6===0)?540:960;m<=1140;m+=30){const h=Math.floor(m/60),mm=m%60?'30':'00';pick.add(new Option((h%12||12)+':'+mm+(h<12?' AM':' PM')+' Eastern',String(h).padStart(2,'0')+':'+mm));}
+}
+// Turns an Eastern Time date and time into a timestamp, whatever zone the device is in.
+function eastern(day,time){
+  const guess=new Date(day+'T'+time+':00Z');
+  const p={};new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}).formatToParts(guess).forEach(x=>{p[x.type]=x.value;});
+  const shown=Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute);
+  return new Date(guess.getTime()+(guess.getTime()-shown)).toISOString();
+}
+async function report(id){const m=parseInt(prompt('How many minutes did you teach?','60'),10);if(m>=1&&m<=120)await act('report_session',{p_id:id,p_minutes:m});}
+async function tutorView(){
+  await subjects();
+  const [c,r]=await Promise.all([sb.rpc('my_classes'),sb.rpc('my_sessions')]);
+  const box=$('classes');box.textContent='';
+  const list=c.data||[];
+  const days={};list.forEach(k=>{const d=new Date(k.starts_at);if(d<new Date())return;const m=d.toLocaleString(undefined,{month:'long'});(days[m]=days[m]||new Set()).add(d.getDate());});
+  Object.entries(days).forEach(([m,v])=>el(box,'p',m+': '+v.size+' of 4 different days'+(v.size>=4?' \u2713':'')));
+  if(!list.length)el(box,'p','No classes yet.');
+  list.forEach(k=>{
+    const d=el(box,'div');d.className='form';const start=new Date(k.starts_at),n=k.students.length;
+    el(d,'h3',when(k.starts_at));
+    el(d,'p',k.topic?k.subject+': '+k.topic+' (grades '+k.band+')':'Old open time without a topic');
+    if(k.topic)el(d,'p',n?n+' of 3 students: '+k.students.join('; '):start-Date.now()<864e5?'Cancelled: nobody joined 24 hours ahead.':'No students yet.');
+    if(k.room)video(d,k.room);
+    if(n&&start<new Date())button(d,'Report my minutes',()=>report(k.session_id));
+    if(start>new Date())button(d,n?'Cancel class':'Remove',async()=>{if(!n||confirm('Cancel this class for all '+n+' students?'))await act('remove_class',{p_slot:k.slot_id});});
+  });
+  const seen=new Set(),past=(r.data||[]).filter(x=>['reported','completed'].includes(x.status)&&!seen.has(x.starts_at)&&seen.add(x.starts_at));
+  const h=$('list');h.textContent='';
+  past.forEach(x=>el(h,'p',when(x.starts_at)+' | '+x.subject+' | '+(x.status==='reported'?'hours waiting for approval':'approved')+' ('+x.minutes+' minutes)'));
+  const total=past.filter(x=>x.status==='completed').reduce((n,x)=>n+x.minutes,0);
+  el(h,'p','Approved volunteer time: '+(total/60).toFixed(1)+' hours.');
+  if(total){const l=el(el(h,'p'),'a','Get your volunteer certificate');l.href='certificate.html';}
+}
+const opened=new Set();
+async function parentView(){
+  const [o,r]=await Promise.all([sb.rpc('open_classes'),sb.rpc('my_sessions')]);
+  const box=$('open');box.textContent='';
+  const kids={};(o.data||[]).forEach(k=>{(kids[k.child_id]=kids[k.child_id]||[]).push(k);});
+  if(o.error||!(o.data||[]).length)el(box,'p','No classes to join right now. A new child can join once Axion has approved them.');
+  Object.entries(kids).forEach(([id,list])=>{
+    const det=el(box,'details');det.open=opened.has(id);det.addEventListener('toggle',()=>{det.open?opened.add(id):opened.delete(id);});
+    el(det,'summary','Classes for '+list[0].child_name+' ('+list.length+')');
+    list.forEach(k=>{const p=el(det,'p',when(k.starts_at)+' | '+k.subject+': '+k.topic+' with '+k.tutor_name+' | '+k.seats_left+(k.seats_left===1?' seat':' seats')+' left ');
+      button(p,'Join',async()=>{if(confirm('Sign '+k.child_name+' up for '+k.topic+' on '+when(k.starts_at)+'?'))await act('join_class',{p_slot:k.slot_id,p_child:k.child_id});});});
+  });
+  const h=$('list');h.textContent='';
+  if(r.error){$('out').textContent='Could not load your classes.';return;}
+  el(h,'h2','Your classes');
+  if(!r.data.length)el(h,'p','None yet.');
+  r.data.forEach(x=>{
+    const c=el(h,'div');c.className='form';
+    el(c,'h3',when(x.starts_at)+' | '+x.subject);
+    el(c,'p','Tutor: '+x.tutor_name+(x.nickname?' | For: '+x.nickname:''));
+    el(c,'p','Status: '+(x.status==='reported'?'completed':x.status));
+    if(x.room)video(c,x.room);
+    if(x.status==='confirmed'&&new Date(x.starts_at)-Date.now()>864e5)button(c,'Leave class',async()=>{if(confirm('Leave this class?'))await act('answer_session',{p_id:x.id,p_action:'cancel'});});
+  });
+}
+async function render(){await (role==='tutor'?tutorView():parentView());}
+$('csubj').addEventListener('change',topics);$('band').addEventListener('change',topics);$('day').addEventListener('change',times);
+$('max').addEventListener('change',async()=>{const r=await sb.rpc('my_session_limit',{p_new:Number($('max').value)});$('out').textContent=r.error?'Could not save that.':'Saved.';});
 $('newsubj').addEventListener('change',()=>{$('newans').value='';newSubject();});
 $('newans').addEventListener('input',newSubject);
 $('reqbtn').addEventListener('click',async()=>{const a={p_subject:$('newsubj').value,p_answer:$('newans').value};$('newans').value='';await act('request_subject',a);});
-async function render(){
-  const r=await sb.rpc('my_sessions');
-  const list=$('list');list.textContent='';
-  if(r.error){$('out').textContent='Could not load your sessions.';return;}
-  if(!r.data.length)el(list,'p','No sessions yet.');
-  r.data.forEach(x=>{
-    const c=el(list,'div');c.className='form';
-    el(c,'h3',when(x.starts_at)+' | '+x.subject);
-    el(c,'p',role==='tutor'?'Student: '+(x.nickname||'removed')+(x.grade?', grade '+x.grade:''):'Tutor: '+x.tutor_name+(x.nickname?' | For: '+x.nickname:''));
-    el(c,'p','Status: '+(x.status==='proposed'?'waiting for the parent to accept':x.status==='reported'?'waiting for hours to be approved':x.status)+(x.minutes?' ('+x.minutes+' minutes)':''));
-    if(x.room){const a=el(el(c,'p'),'a','Join the video session');a.href='https://meet.jit.si/'+x.room;a.target='_blank';a.rel='noopener noreferrer';}
-    if(role==='parent'&&x.status==='proposed'){
-      button(c,'Accept',()=>act('answer_session',{p_id:x.id,p_action:'accept'}));
-      button(c,'Decline',()=>act('answer_session',{p_id:x.id,p_action:'decline'}));
-    }
-    if(x.status==='confirmed'||(role==='tutor'&&x.status==='proposed'))
-      button(c,'Cancel session',async()=>{if(confirm('Cancel this session?'))await act('answer_session',{p_id:x.id,p_action:'cancel'});});
-    if(role==='tutor'&&x.status==='confirmed'&&new Date(x.starts_at)<new Date()){
-      button(c,'Report my minutes',async()=>{const m=parseInt(prompt('How many minutes did you tutor?','60'),10);if(m>=1&&m<=120)await act('report_session',{p_id:x.id,p_minutes:m});});
-    }
-  });
-  if(role==='parent')await asking();
-  if(role==='tutor'){
-    await subjects();
-    const total=r.data.filter(x=>x.status==='completed').reduce((n,x)=>n+x.minutes,0);
-    el(list,'p','Approved volunteer time: '+(total/60).toFixed(1)+' hours.');
-    if(total){const l=el(el(list,'p'),'a','Get your volunteer certificate');l.href='certificate.html';}
-    const s=await sb.from('availability_slots').select('id,starts_at,subject').eq('tutor_id',uid).gt('starts_at',new Date().toISOString()).order('starts_at');
-    const box=$('slots');box.textContent='';
-    const days={};(s.data||[]).forEach(k=>{const d=new Date(k.starts_at),m=d.toLocaleString(undefined,{month:'long'});(days[m]=days[m]||new Set()).add(d.getDate());});
-    Object.entries(days).forEach(([m,v])=>el(box,'p',m+': '+v.size+' of 4 different days'+(v.size>=4?' \u2713':'')));
-    (s.data||[]).forEach(k=>{const p=el(box,'p',when(k.starts_at)+(k.subject?' | '+k.subject:'')+' ');button(p,'Remove',async()=>{await sb.from('availability_slots').delete().eq('id',k.id);await render();});});
-  }
-}
-for(let m=480;m<=1200;m+=30){const h=Math.floor(m/60),mm=m%60?'30':'00';$('time').add(new Option((h%12||12)+':'+mm+(h<12?' AM':' PM'),String(h).padStart(2,'0')+':'+mm));}
-$('max').addEventListener('change',async()=>{const r=await sb.rpc('my_session_limit',{p_new:Number($('max').value)});$('out').textContent=r.error?'Could not save that.':'Saved.';});
-sb.auth.getSession().then(async(s)=>{if(!s.data.session)return;const r=await sb.rpc('my_session_limit');if(r.data)$('max').value=r.data;});
 $('sf').addEventListener('submit',async(e)=>{
   e.preventDefault();
-  const r=await sb.from('availability_slots').insert({tutor_id:uid,subject:$('slotsubj').value,starts_at:new Date($('day').value+'T'+$('time').value).toISOString()});
-  $('out').textContent=r.error?'Could not add that time. It must be in the future, within 10 weeks, and not already added.':'Time added.';
-  await render();
+  await act('create_class',{p_starts:eastern($('day').value,$('time').value),p_subject:$('csubj').value,p_topic:$('topic').value,p_band:$('band').value});
 });
 (async()=>{
   const s=await sb.auth.getSession();
@@ -152,7 +169,12 @@ $('sf').addEventListener('submit',async(e)=>{
   const p=await sb.from('profiles').select('role').eq('id',uid).single();
   role=p.data&&p.data.role;
   if(role==='admin'){location.replace('admin-matching.html');return;}
-  if(role==='tutor'){const t=await sb.from('tutor_profiles').select('status').eq('id',uid).maybeSingle();$('avail').hidden=!(t.data&&t.data.status==='approved');}
+  if(role==='tutor'){
+    const t=await sb.from('tutor_profiles').select('status').eq('id',uid).maybeSingle();
+    if(!(t.data&&t.data.status==='approved')){$('out').textContent='You can create classes once Axion approves you.';return;}
+    const [tp,max]=await Promise.all([sb.rpc('class_topics'),sb.rpc('my_session_limit')]);
+    TOPICS=tp.data||{};if(max.data)$('max').value=max.data;$('avail').hidden=false;
+  }else $('join').hidden=false;
   await render();
 })();
 </script>
