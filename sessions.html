@@ -24,6 +24,7 @@
       <div class="form" id="avail" hidden>
         <h2>Times you can tutor</h2>
         <p class="sub">Once a month, add the start times you are free next month: at least 4, on different days. Sessions can start from 8:00 AM to 8:00 PM.</p>
+        <label for="max">Most sessions I want each month</label><select id="max"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select><p class="note">Your start times are only options. You will not be booked for more sessions than this.</p>
         <form id="sf"><label for="day">Date</label><input type="date" id="day" required><label for="time">Start time</label><select id="time" required><option value="">Choose a time</option></select><button type="submit">Add time</button></form>
         <div id="slots"></div>
       </div>
@@ -83,6 +84,8 @@ async function render(){
   }
 }
 for(let m=480;m<=1200;m+=30){const h=Math.floor(m/60),mm=m%60?'30':'00';$('time').add(new Option((h%12||12)+':'+mm+(h<12?' AM':' PM'),String(h).padStart(2,'0')+':'+mm));}
+$('max').addEventListener('change',async()=>{const r=await sb.rpc('my_session_limit',{p_new:Number($('max').value)});$('out').textContent=r.error?'Could not save that.':'Saved.';});
+sb.auth.getSession().then(async(s)=>{if(!s.data.session)return;const r=await sb.rpc('my_session_limit');if(r.data)$('max').value=r.data;});
 $('sf').addEventListener('submit',async(e)=>{
   e.preventDefault();
   const r=await sb.from('availability_slots').insert({tutor_id:uid,starts_at:new Date($('day').value+'T'+$('time').value).toISOString()});
