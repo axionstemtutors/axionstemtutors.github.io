@@ -76,13 +76,15 @@ function activity(c){
   return box;
 }
 function actions(t){
-  const box=document.createElement('div');
-  const add=(label,fn,args)=>{const b=document.createElement('button');b.type='button';b.textContent=label;
-    b.addEventListener('click',async()=>{const r=await sb.rpc(fn,args);if(r.error){$('out').textContent='That did not work.';return;}
-      const d=await sb.rpc('admin_people');if(!d.error){data=d.data;draw();}});box.appendChild(b);};
-  add(t.paused?'Resume':'Pause','admin_set_tutor_paused',{p_tutor:t.id,p_paused:!t.paused});
-  add('Excuse this month','admin_excuse_tutor',{p_tutor:t.id,p_months_ahead:0});
-  add('Excuse next month','admin_excuse_tutor',{p_tutor:t.id,p_months_ahead:1});
+  const box=document.createElement('select');box.setAttribute('aria-label','Actions for '+t.name);
+  const acts=[[t.paused?'Resume':'Pause','admin_set_tutor_paused',{p_tutor:t.id,p_paused:!t.paused}],
+    ['Excuse this month','admin_excuse_tutor',{p_tutor:t.id,p_months_ahead:0}],
+    ['Excuse next month','admin_excuse_tutor',{p_tutor:t.id,p_months_ahead:1}]];
+  box.add(new Option('Choose...',''));acts.forEach((a,i)=>box.add(new Option(a[0],i)));
+  box.addEventListener('change',async()=>{const a=acts[box.value];
+    if(!a||!confirm(a[0]+': '+t.name+'?')){box.value='';return;}
+    const r=await sb.rpc(a[1],a[2]);if(r.error){$('out').textContent='That did not work.';box.value='';return;}
+    const d=await sb.rpc('admin_people');if(!d.error){data=d.data;draw();}});
   return box;
 }
 function draw(){
