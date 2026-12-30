@@ -35,6 +35,7 @@
       <div id="area" hidden>
         <div class="tabs" id="tabs"></div>
         <label for="find">Search</label> <input type="search" id="find">
+        <span id="sortbox" hidden><label for="sort">Sort</label> <select id="sort"><option value="1">Fewest sessions first</option><option value="-1">Most sessions first</option></select></span>
         <div class="msg" id="out" role="status" aria-live="polite"></div>
         <div class="tbl"><table><thead id="head"></thead><tbody id="rows"></tbody></table></div>
       </div>
@@ -59,8 +60,8 @@ const VIEWS={
       t.status==='approved'?actions(t):'']},
   parents:{label:'Parents',cols:['Name','Email','Consent','Public sharing','Children'],
     row:p=>[p.name,p.email,p.consent?'complete':'not complete',p.public===true?'yes':p.public===false?'no':'not answered',list(p.children)]},
-  students:{label:'Students',cols:['Name','Grade','Subjects','Parent','Parent email','Tutors','Hours tutored'],
-    row:k=>[k.name,k.grade,list(k.subjects),k.parent,k.email,list(k.tutors),hrs(k.minutes)]}
+  students:{label:'Students',cols:['Name','Grade','Subjects','Parent','Parent email','Tutors','Sessions','Hours tutored'],
+    row:k=>[k.name,k.grade,list(k.subjects),k.parent,k.email,list(k.tutors),k.sessions,hrs(k.minutes)]}
 };
 let data=null,view='tutors';
 function activity(c){
@@ -90,7 +91,8 @@ function draw(){
   const hr=head.insertRow();v.cols.forEach(c=>{const th=document.createElement('th');th.textContent=c;hr.appendChild(th);});
   const body=$('rows');body.textContent='';
   let n=0;
-  data[view].map(v.row).filter(r=>!q||r.filter(c=>typeof c!=='object').join(' ').toLowerCase().includes(q)).forEach(r=>{
+  $('sortbox').hidden=view!=='students';
+  (view==='students'?data.students.slice().sort((a,b)=>$('sort').value*(a.sessions-b.sessions||a.minutes-b.minutes)):data[view]).map(v.row).filter(r=>!q||r.filter(c=>typeof c!=='object').join(' ').toLowerCase().includes(q)).forEach(r=>{
     const tr=body.insertRow();r.forEach(c=>{tr.insertCell().append(c);});n++;
   });
   $('out').textContent=n?'':'Nothing to show.';
@@ -107,7 +109,7 @@ function draw(){
     b.textContent=v.label+' ('+data[k].length+')';
     b.addEventListener('click',()=>{view=k;draw();});$('tabs').appendChild(b);
   });
-  $('find').addEventListener('input',draw);
+  $('find').addEventListener('input',draw);$('sort').addEventListener('change',draw);
   $('area').hidden=false;draw();
 })();
 </script>
