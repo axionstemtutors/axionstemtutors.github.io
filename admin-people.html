@@ -53,10 +53,9 @@ const $=(id)=>document.getElementById(id);
 const hrs=(m)=>(m/60).toFixed(1);
 const list=(a)=>(a||[]).join(', ')||'none';
 const VIEWS={
-  tutors:{label:'Tutors',cols:['Name','Email','Grade','High school','Subjects','Status','Approved hours','Hours waiting','This month','Past months met','Actions'],
+  tutors:{label:'Tutors',cols:['Name','Email','Grade','High school','Subjects','Status','Approved hours','Hours waiting','Monthly activity','Actions'],
     row:t=>[t.name,t.email,t.grade,t.school||'',list(t.subjects),t.paused?'paused':t.status,hrs(t.approved),hrs(t.waiting),
-      t.c.days+' days offered, '+t.c.done+' sessions'+(t.c.excused.length?' (excused: '+t.c.excused.join(', ')+')':''),
-      t.c.met+' of '+t.c.counted+(t.c.misses>=2?' - PAUSE suggested':t.c.misses===1?' - send reminder':''),
+      activity(t.c),
       t.status==='approved'?actions(t):'']},
   parents:{label:'Parents',cols:['Name','Email','Consent','Public sharing','Children'],
     row:p=>[p.name,p.email,p.consent?'complete':'not complete',p.public===true?'yes':p.public===false?'no':'not answered',list(p.children)]},
@@ -64,6 +63,17 @@ const VIEWS={
     row:k=>[k.name,k.grade,list(k.subjects),k.parent,k.email,list(k.tutors),hrs(k.minutes)]}
 };
 let data=null,view='tutors';
+function activity(c){
+  const box=document.createElement('div');box.style.whiteSpace='nowrap';
+  const now=new Date(),name=(n)=>new Date(now.getFullYear(),now.getMonth()+n,1).toLocaleString(undefined,{month:'short'});
+  const line=(x)=>{const d=document.createElement('div');d.textContent=x;box.appendChild(d);};
+  const num=(n,w)=>n+' '+w+(n===1?'':'s');
+  line(name(0)+': '+num(c.days,'day')+', '+num(c.done,'session'));
+  line(name(1)+': '+num(c.next_days,'day')+', '+c.next_done+' booked');
+  if(c.counted)line('Met '+c.met+' of '+c.counted+' past months'+(c.misses>=2?' - PAUSE suggested':c.misses===1?' - send reminder':''));
+  if(c.excused.length)line('Excused: '+c.excused.join(', '));
+  return box;
+}
 function actions(t){
   const box=document.createElement('div');
   const add=(label,fn,args)=>{const b=document.createElement('button');b.type='button';b.textContent=label;

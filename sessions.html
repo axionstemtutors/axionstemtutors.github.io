@@ -80,6 +80,8 @@ async function render(){
     if(total){const l=el(el(list,'p'),'a','Get your volunteer certificate');l.href='certificate.html';}
     const s=await sb.from('availability_slots').select('id,starts_at').eq('tutor_id',uid).gt('starts_at',new Date().toISOString()).order('starts_at');
     const box=$('slots');box.textContent='';
+    const days={};(s.data||[]).forEach(k=>{const d=new Date(k.starts_at),m=d.toLocaleString(undefined,{month:'long'});(days[m]=days[m]||new Set()).add(d.getDate());});
+    Object.entries(days).forEach(([m,v])=>el(box,'p',m+': '+v.size+' of 4 different days'+(v.size>=4?' \u2713':'')));
     (s.data||[]).forEach(k=>{const p=el(box,'p',when(k.starts_at)+' ');button(p,'Remove',async()=>{await sb.from('availability_slots').delete().eq('id',k.id);await render();});});
   }
 }
