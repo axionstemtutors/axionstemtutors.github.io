@@ -62,8 +62,8 @@ const VIEWS={
     row:t=>[t.name+'\n'+t.email,'Grade '+t.grade+'\n'+(t.school||''),list(t.subjects),t.paused?'paused':t.status,hrs(t.approved)+' approved\n'+hrs(t.waiting)+' waiting',
       activity(t.c),
       t.status==='approved'?actions(t):'']},
-  parents:{label:'Parents',cols:['Name','Email','Consent','Public sharing','Children'],
-    row:p=>[p.name,p.email,p.consent?'complete':'not complete',p.public===true?'yes':p.public===false?'no':'not answered',list(p.children)]},
+  parents:{label:'Parents',cols:['Name','Email','Phone','Consent','Public sharing','Children'],
+    row:p=>[p.name,p.email,p.phone||'none',p.consent?'complete':'not complete',p.public===true?'yes':p.public===false?'no':'not answered',list(p.children)]},
   students:{label:'Students',cols:['Name','Grade','Subjects','Parent','Parent email','Tutors','Sessions'],
     row:k=>[k.name,k.grade,list(k.subjects),k.parent,k.email,list(k.tutors),k.sessions]}
 };

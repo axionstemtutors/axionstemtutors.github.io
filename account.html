@@ -27,6 +27,7 @@
       <p id="loading">Loading your account...</p>
       <div id="area" hidden>
         <dl class="acct" id="info"></dl>
+        <form id="phoneform" class="form" hidden><label for="phone">Phone number (used to add you to the Axion group chat on WhatsApp)</label><input type="tel" id="phone" name="phone" inputmode="numeric" autocomplete="tel-national" placeholder="571-623-7842" maxlength="16" required><button type="submit">Save number</button><div class="msg" id="phout" role="status" aria-live="polite"></div></form>
         <p id="status" class="note"></p>
         <p id="links"></p>
 
@@ -55,6 +56,7 @@
   </footer>
 <script src="vendor/supabase.js"></script>
 <script src="config.js"></script>
+<script src="phone.js"></script>
 <script>
 const fromReset=location.hash.includes('type=recovery');
 const sb=supabase.createClient(AXION_CONFIG.url,AXION_CONFIG.key);
@@ -105,6 +107,11 @@ const ROLE={parent:'parent or guardian',tutor:'tutor',admin:'admin'};
   }
 
   if(p.role==='parent'){
+    dashPhone($('phone'));$('phoneform').hidden=false;
+    const ph=await sb.rpc('my_phone');if(ph.data)$('phone').value=ph.data;
+    $('phoneform').addEventListener('submit',async(e)=>{e.preventDefault();
+      if(!/^\d{3}-\d{3}-\d{4}$/.test($('phone').value)){$('phout').textContent='Please enter a 10-digit phone number.';return;}
+      const r=await sb.rpc('my_phone',{p_new:$('phone').value});$('phout').textContent=r.error?'Could not save your number.':'Saved.';});
     const ok=await sb.rpc('has_required_consents',{p:user.id});
     const consentOk=ok.data===true;
     add('Required consents',consentOk?'Complete':'Not complete yet');
