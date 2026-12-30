@@ -31,6 +31,7 @@
       </div>
       <div id="area" hidden>
         <h2>To do</h2><ul id="todo"></ul>
+        <div id="reqs"></div>
         <h2>Messages</h2>
         <div class="msg" id="out" role="status" aria-live="polite"></div>
         <div id="msgs"></div>
@@ -63,6 +64,12 @@ async function load(){
   else{const det=el(li,'details');el(det,'summary',x.behind.length+(x.behind.length===1?' tutor behind':' tutors behind'));
     const ul=el(det,'ul');x.behind.forEach(n=>el(ul,'li',n));
     const a=el(det,'a','Open People and hours');a.href='admin-people.html';}
+  const [rq,pn]=await Promise.all([sb.from('tutor_subject_requests').select('*').order('created_at'),sb.from('profiles').select('id,full_name').eq('role','tutor')]);
+  const who={};(pn.data||[]).forEach(t=>{who[t.id]=t.full_name;});
+  const asks=rq.data||[];todo(asks.length+' subject requests','#reqs');
+  const rb=$('reqs');rb.textContent='';if(asks.length)el(rb,'h2','Subject requests');
+  asks.forEach(k=>{const c=el(rb,'div');c.className='card';el(c,'strong',(who[k.tutor_id]||'Tutor')+' wants to add '+k.subject);el(c,'p',k.answer);
+    [['Approve',true],['Reject',false]].forEach(([label,ok])=>el(c,'button',label).addEventListener('click',async()=>{if(!confirm(label+' this request?'))return;const res=await sb.rpc('admin_answer_subject_request',{p_tutor:k.tutor_id,p_subject:k.subject,p_approve:ok});if(res.error){$('out').textContent='That did not work.';return;}await load();}));});
   const box=$('msgs');box.textContent='';
   m.data.forEach(k=>{
     const c=el(box,'div');c.className='card';

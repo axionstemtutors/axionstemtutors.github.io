@@ -25,8 +25,12 @@
         <h2>Times you can tutor</h2>
         <p class="sub">Once a month, add the start times you are free next month: at least 4, on different days. Sessions can start from 8:00 AM to 8:00 PM.</p>
         <label for="max">Most sessions I want each month</label><select id="max"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select><p class="note">Your start times are only options. You will not be booked for more sessions than this.</p>
-        <form id="sf"><label for="day">Date</label><input type="date" id="day" required><label for="time">Start time</label><select id="time" required><option value="">Choose a time</option></select><button type="submit">Add time</button></form>
+        <form id="sf"><div id="subjwrap" hidden><label for="slotsubj">Subject for this time</label><select id="slotsubj"></select></div><label for="day">Date</label><input type="date" id="day" required><label for="time">Start time</label><select id="time" required><option value="">Choose a time</option></select><button type="submit">Add time</button></form>
         <div id="slots"></div>
+        <h2>Your subjects</h2>
+        <div id="mine"></div>
+        <div id="addsubj" hidden><label for="newsubj">Ask to add a subject</label><select id="newsubj"></select>
+          <div id="newq" hidden><label for="newans" id="newlabel"></label><textarea id="newans" maxlength="2000"></textarea><p class="note" id="newcount"></p><button type="button" id="reqbtn" disabled>Request this subject</button></div></div>
       </div>
       <div id="list"></div>
       <p><a href="account.html">Back to your account</a></p>
@@ -41,6 +45,7 @@
   </footer>
 <script src="vendor/supabase.js"></script>
 <script src="config.js"></script>
+<script src="tutor-fields.js?v=2"></script>
 <script>
 const sb=supabase.createClient(AXION_CONFIG.url,AXION_CONFIG.key);
 const $=(id)=>document.getElementById(id);
@@ -53,6 +58,28 @@ async function act(name,args){
   await render();
 }
 let uid=null,role=null;
+async function subjects(){
+  const [t,q]=await Promise.all([sb.from('tutor_profiles').select('subjects').eq('id',uid).maybeSingle(),
+    sb.from('tutor_subject_requests').select('subject').eq('tutor_id',uid)]);
+  const mine=(t.data&&t.data.subjects)||[],asked=((q.data)||[]).map(x=>x.subject);
+  const pick=$('slotsubj'),was=pick.value;pick.textContent='';mine.forEach(s=>pick.add(new Option(s,s)));if(mine.includes(was))pick.value=was;
+  $('subjwrap').hidden=mine.length<2;
+  const box=$('mine');box.textContent='';
+  mine.forEach(s=>{const p=el(box,'p',s+' ');if(mine.length>1)button(p,'Remove',async()=>{if(confirm('Remove '+s+'? Your open '+s+' times will be deleted. Booked sessions stay.'))await act('remove_subject',{p_subject:s});});});
+  asked.forEach(s=>el(box,'p',s+': waiting for Axion to approve'));
+  const left=Object.keys(QUESTIONS).filter(s=>!mine.includes(s)&&!asked.includes(s));
+  const n=$('newsubj');n.textContent='';n.add(new Option('Choose a subject',''));left.forEach(s=>n.add(new Option(s,s)));
+  $('addsubj').hidden=!left.length;newSubject();
+}
+function newSubject(){
+  const s=$('newsubj').value;$('newq').hidden=!s;$('newlabel').textContent=QUESTIONS[s]||'';
+  const n=words($('newans').value);
+  $('newcount').textContent=n+' / '+MAXWORDS+' words'+(n<MINSUBJ?' (at least '+MINSUBJ+')':n>MAXWORDS?' (too long)':'');
+  $('reqbtn').disabled=!s||n<MINSUBJ||n>MAXWORDS;
+}
+$('newsubj').addEventListener('change',()=>{$('newans').value='';newSubject();});
+$('newans').addEventListener('input',newSubject);
+$('reqbtn').addEventListener('click',async()=>{const a={p_subject:$('newsubj').value,p_answer:$('newans').value};$('newans').value='';await act('request_subject',a);});
 async function render(){
   const r=await sb.rpc('my_sessions');
   const list=$('list');list.textContent='';
@@ -75,14 +102,15 @@ async function render(){
     }
   });
   if(role==='tutor'){
+    await subjects();
     const total=r.data.filter(x=>x.status==='completed').reduce((n,x)=>n+x.minutes,0);
     el(list,'p','Approved volunteer time: '+(total/60).toFixed(1)+' hours.');
     if(total){const l=el(el(list,'p'),'a','Get your volunteer certificate');l.href='certificate.html';}
-    const s=await sb.from('availability_slots').select('id,starts_at').eq('tutor_id',uid).gt('starts_at',new Date().toISOString()).order('starts_at');
+    const s=await sb.from('availability_slots').select('id,starts_at,subject').eq('tutor_id',uid).gt('starts_at',new Date().toISOString()).order('starts_at');
     const box=$('slots');box.textContent='';
     const days={};(s.data||[]).forEach(k=>{const d=new Date(k.starts_at),m=d.toLocaleString(undefined,{month:'long'});(days[m]=days[m]||new Set()).add(d.getDate());});
     Object.entries(days).forEach(([m,v])=>el(box,'p',m+': '+v.size+' of 4 different days'+(v.size>=4?' \u2713':'')));
-    (s.data||[]).forEach(k=>{const p=el(box,'p',when(k.starts_at)+' ');button(p,'Remove',async()=>{await sb.from('availability_slots').delete().eq('id',k.id);await render();});});
+    (s.data||[]).forEach(k=>{const p=el(box,'p',when(k.starts_at)+(k.subject?' | '+k.subject:'')+' ');button(p,'Remove',async()=>{await sb.from('availability_slots').delete().eq('id',k.id);await render();});});
   }
 }
 for(let m=480;m<=1200;m+=30){const h=Math.floor(m/60),mm=m%60?'30':'00';$('time').add(new Option((h%12||12)+':'+mm+(h<12?' AM':' PM'),String(h).padStart(2,'0')+':'+mm));}
@@ -90,7 +118,7 @@ $('max').addEventListener('change',async()=>{const r=await sb.rpc('my_session_li
 sb.auth.getSession().then(async(s)=>{if(!s.data.session)return;const r=await sb.rpc('my_session_limit');if(r.data)$('max').value=r.data;});
 $('sf').addEventListener('submit',async(e)=>{
   e.preventDefault();
-  const r=await sb.from('availability_slots').insert({tutor_id:uid,starts_at:new Date($('day').value+'T'+$('time').value).toISOString()});
+  const r=await sb.from('availability_slots').insert({tutor_id:uid,subject:$('slotsubj').value,starts_at:new Date($('day').value+'T'+$('time').value).toISOString()});
   $('out').textContent=r.error?'Could not add that time. It must be in the future, within 10 weeks, and not already added.':'Time added.';
   await render();
 });
