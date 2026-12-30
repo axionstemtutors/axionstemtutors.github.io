@@ -30,7 +30,7 @@
     <h2>Send us a message</h2><p class="sub">We reply as soon as we can.</p>
     <form id="cf">
       <input type="text" id="hp" style="display:none" tabindex="-1" autocomplete="off">
-      <label for="name">Your name</label><input type="text" id="name" name="name" required maxlength="100"><label for="email">Your email</label><input type="email" id="email" name="email" required ><label for="topic">Topic</label><select id="topic" name="Topic" required><option value="">Choose one</option><option>General question</option><option>Parent question</option><option>Tutor question</option><option>Privacy request</option><option>Safety concern</option></select><label for="message">Message</label><textarea id="message" name="Message" required maxlength="2000"></textarea><p class="note">Please do not include a child's full name or other personal details about a child.</p>
+      <label for="name">Your name</label><input type="text" id="name" name="name" required maxlength="100"><label for="email">Your email</label><input type="email" id="email" name="email" required ><label for="topic">Topic</label><select id="topic" name="Topic" required><option value="">Choose one</option><option>General question</option><option>Parent question</option><option>Tutor question</option><option>Privacy request</option><option>Safety concern</option></select><label for="msgtext">Message</label><textarea id="msgtext" name="Message" required maxlength="2000"></textarea><p class="note">Please do not include a child's full name or other personal details about a child.</p>
       <label class="check"><input type="checkbox" name="Agreed to be contacted" value="Yes" required> I agree to be contacted by Axion STEM Tutors about this message.</label>
       <button type="submit">Send message</button>
     </form>
@@ -54,7 +54,7 @@ $('cf').addEventListener('submit',async(e)=>{
   e.preventDefault();
   if($('hp').value)return;
   const b=$('cf').querySelector('button');b.disabled=true;$('out').textContent='Sending...';
-  const r=await sb.from('contact_messages').insert({name:$('name').value,email:$('email').value.trim(),topic:$('topic').value,message:$('message').value});
+  const r=await sb.from('contact_messages').insert({name:$('name').value,email:$('email').value.trim(),topic:$('topic').value,message:$('msgtext').value});
   b.disabled=false;
   if(r.error){$('out').textContent='Could not send your message. Please email axionstemtutors@gmail.com.';return;}
   $('cf').reset();$('out').textContent='Message sent. We will reply by email.';
