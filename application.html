@@ -29,7 +29,7 @@
             <label class="check"><input type="checkbox" name="subj" value="Computer science"> Computer science</label>
           </fieldset>
           <label for="school">High school you attend</label>
-          <input type="text" id="school" maxlength="100">
+          <input type="text" id="school" maxlength="100"><label for="city">High school city</label><input type="text" id="city" maxlength="60"><label for="state">State (two letters, such as NY)</label><input type="text" id="state" maxlength="2">
           <label for="why">What qualities would you bring to Axion that would help students grow?</label>
           <textarea id="why" maxlength="2000"></textarea>
           <div id="questions"></div>
@@ -59,7 +59,7 @@
   </footer>
 <script src="vendor/supabase.js"></script>
 <script src="config.js"></script>
-<script src="tutor-fields.js"></script>
+<script src="tutor-fields.js?v=2"></script>
 <script>
 const sb=supabase.createClient(AXION_CONFIG.url,AXION_CONFIG.key);
 const $=(id)=>document.getElementById(id);
@@ -70,7 +70,7 @@ let uid=null,exists=false;
   uid=s.data.session.user.id;
   const t=await sb.from('tutor_profiles').select('subjects,status').eq('id',uid).maybeSingle();
   if(t.error||!t.data){$('gate').hidden=false;return;}
-  const a=await sb.from('tutor_applications').select('high_school,subjects,why,answers,interview_times,languages,other_languages').eq('tutor_id',uid).maybeSingle();
+  const a=await sb.from('tutor_applications').select('high_school,school_city,school_state,subjects,why,answers,interview_times,languages,other_languages').eq('tutor_id',uid).maybeSingle();
   if(a.error){$('area').hidden=false;$('f').hidden=true;$('out').textContent='We could not load your application. Please try again later.';return;}
   buildQuestions($('questions'));
   const d=a.data;exists=!!d;
@@ -78,11 +78,11 @@ let uid=null,exists=false;
   document.querySelectorAll('input[name=subj]').forEach(b=>{b.checked=chosen.includes(b.value);});
   if(d){
     document.querySelectorAll('input[name=lang]').forEach(b=>{b.checked=(d.languages||[]).includes(b.value);});$('otherlang').value=d.other_languages||'';
-    $('school').value=d.high_school;$('why').value=d.why;$('times').value=d.interview_times;
+    $('school').value=d.high_school;$('city').value=d.school_city||'';$('state').value=d.school_state||'';$('why').value=d.why;$('times').value=d.interview_times;
     Array.from($('questions').children).forEach(q=>{const ta=q.querySelector('textarea');ta.value=d.answers[q.dataset.subject]||'';ta.dispatchEvent(new Event('input'));});
     $('btn').textContent='Save changes';
   }
-  counter($('why'));showQuestions();
+  counter($('why'),MINWHY);showQuestions();
   if(t.data.status!=='pending'){
     Array.from($('f').elements).forEach(el=>{el.disabled=true;});
     $('out').textContent='Your application has been reviewed, so it can no longer be changed.';

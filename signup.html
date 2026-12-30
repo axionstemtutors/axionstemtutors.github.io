@@ -35,7 +35,7 @@
 <label class="check"><input type="checkbox" id="adult"> I am a parent or legal guardian, and I am at least 18 years old.</label></fieldset>
 <fieldset id="tutorbox" hidden><legend>Tutor application</legend>
 <label for="grade">Your current grade</label><select id="grade" name="grade"><option value="">Choose one</option><option>9</option><option>10</option><option>11</option><option>12</option></select>
-<label for="school">High school you attend</label><input type="text" id="school" maxlength="100">
+<label for="school">High school you attend</label><input type="text" id="school" maxlength="100"><label for="city">High school city</label><input type="text" id="city" maxlength="60"><label for="state">State (two letters, such as NY)</label><input type="text" id="state" maxlength="2">
 <p class="note">Subjects you want to tutor (choose at least one)</p>
 <label class="check"><input type="checkbox" name="subj" value="Math"> Math</label>
 <label class="check"><input type="checkbox" name="subj" value="Science"> Science</label>
@@ -67,7 +67,7 @@
   </footer>
 <script src="vendor/supabase.js"></script>
 <script src="config.js"></script>
-<script src="tutor-fields.js"></script>
+<script src="tutor-fields.js?v=2"></script>
 <script>
 const sb=supabase.createClient(AXION_CONFIG.url,AXION_CONFIG.key);
 sb.auth.getSession().then(({data})=>{if(data.session)location.replace('account.html');});
@@ -78,7 +78,7 @@ function sync(){const t=f.elements.role.value==='tutor';
  document.getElementById('tutorbox').hidden=!t;document.getElementById('parentbox').hidden=t;
  ['grade','conduct'].forEach(i=>document.getElementById(i).required=t);
  document.getElementById('adult').required=!t;}
-buildQuestions(document.getElementById('questions'));counter(document.getElementById('why'));
+buildQuestions(document.getElementById('questions'));counter(document.getElementById('why'),MINWHY);
 f.addEventListener('change',()=>{sync();showQuestions();});sync();showQuestions();
 f.addEventListener('submit',async(e)=>{e.preventDefault();show('');
  const v=Object.fromEntries(new FormData(f));
