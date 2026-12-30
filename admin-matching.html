@@ -21,6 +21,7 @@
     <div class="page-head"><div class="wrap"><h1>Admin: matching and hours</h1><p>Match students with open tutor times, then approve hours.</p></div></div>
     <section><div class="wrap">
       <div class="msg" id="out" role="status" aria-live="polite"></div>
+      <div id="asked"></div>
       <h2>Possible matches</h2><div id="matches"></div>
       <h2>Sessions</h2><div id="list"></div>
       <p><a href="account.html">Back to your account</a></p>
@@ -54,20 +55,29 @@ function copy(parent,label,to,x){
 }
 const open=new Set();
 async function render(){
-  const [m,s,ch,pa]=await Promise.all([sb.rpc('admin_match_options'),sb.rpc('my_sessions'),
-    sb.from('children').select('id,parent_id,nickname,last_name'),sb.from('profiles').select('id,full_name').eq('role','parent')]);
+  const [m,s,ch,pa,rq]=await Promise.all([sb.rpc('admin_match_options'),sb.rpc('my_sessions'),
+    sb.from('children').select('id,parent_id,nickname,last_name'),sb.from('profiles').select('id,full_name').eq('role','parent'),sb.rpc('admin_requests')]);
   if(m.error||s.error){$('out').textContent='Could not load. Make sure you are logged in as an admin.';return;}
   const box=$('matches');box.textContent='';
   if(!m.data.length)el(box,'p','No possible matches right now.');
   const names={};(pa.data||[]).forEach(p=>{names[p.id]=p.full_name;});
   const kids={};(ch.data||[]).forEach(k=>{kids[k.id]={name:k.nickname+' '+(k.last_name||''),parent:names[k.parent_id]||'unknown'};});
+  const asked=$('asked');asked.textContent='';
+  const reqs=(rq.data&&rq.data.requests)||[],counts=(rq.data&&rq.data.counts)||{};
+  if(reqs.length)el(asked,'h2','Requests from parents');
+  reqs.forEach(r=>{const p=el(asked,'p',when(r.starts_at)+' | '+r.subject+' | '+r.child+' (parent: '+r.parent+') with '+r.tutor+' ');
+    button(p,'Approve',()=>act('admin_answer_request',{p_id:r.id,p_approve:true}));
+    button(p,'Reject',async()=>{if(confirm('Reject this request?'))await act('admin_answer_request',{p_id:r.id,p_approve:false});});});
+  const load={};s.data.forEach(x=>{if(['proposed','confirmed','reported','completed'].includes(x.status)){const key=x.tutor_name+new Date(x.starts_at).getMonth();load[key]=(load[key]||0)+1;}});
+  const busy=(o)=>load[o.tutor_name+new Date(o.starts_at).getMonth()]||0;
   const groups={};m.data.forEach(k=>{(groups[k.child_id]=groups[k.child_id]||[]).push(k);});
-  Object.entries(groups).forEach(([id,opts])=>{
+  Object.entries(groups).sort((a,b)=>(counts[a[0]]||0)-(counts[b[0]]||0)).forEach(([id,opts])=>{
+    opts.sort((a,b)=>busy(a)-busy(b)||new Date(a.starts_at)-new Date(b.starts_at));
     const k=kids[id]||{name:opts[0].nickname,parent:'unknown'};
     const det=el(box,'details');det.open=open.has(id);det.addEventListener('toggle',()=>{det.open?open.add(id):open.delete(id);});
-    el(det,'summary',k.name+' (grade '+opts[0].grade+') | Parent: '+k.parent+' | '+opts.length+(opts.length===1?' option':' options'));
+    el(det,'summary',k.name+' (grade '+opts[0].grade+') | Parent: '+k.parent+' | '+(counts[id]||0)+' sessions | '+opts.length+(opts.length===1?' option':' options'));
     opts.forEach(o=>{
-      const p=el(det,'p',when(o.starts_at)+' | '+o.subject+' | with '+o.tutor_name+' ');
+      const p=el(det,'p',(o===opts[0]?'Suggested: ':'')+when(o.starts_at)+' | '+o.subject+' | with '+o.tutor_name+' ');
       button(p,'Propose',async()=>{if(confirm('Propose '+o.subject+' on '+when(o.starts_at)+' with '+o.tutor_name+' for '+k.name+' (parent: '+k.parent+')?'))await act('admin_propose_session',{p_slot:o.slot_id,p_child:o.child_id,p_subject:o.subject});});
     });
   });
