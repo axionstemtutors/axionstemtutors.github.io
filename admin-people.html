@@ -77,13 +77,17 @@ function activity(c){
 }
 function actions(t){
   const box=document.createElement('select');box.setAttribute('aria-label','Actions for '+t.name);
-  const acts=[[t.paused?'Resume':'Pause','admin_set_tutor_paused',{p_tutor:t.id,p_paused:!t.paused}],
+  const now=new Date(),mon=(n)=>new Date(now.getFullYear(),now.getMonth()+n,1).toLocaleString('en-US',{month:'short'});
+  const acts=[['None','admin_clear_tutor',{p_tutor:t.id}],
+    ['Pause','admin_set_tutor_paused',{p_tutor:t.id,p_paused:true}],
     ['Excuse this month','admin_excuse_tutor',{p_tutor:t.id,p_months_ahead:0}],
     ['Excuse next month','admin_excuse_tutor',{p_tutor:t.id,p_months_ahead:1}]];
-  box.add(new Option('Choose...',''));acts.forEach((a,i)=>box.add(new Option(a[0],i)));
+  acts.forEach((a,i)=>box.add(new Option(a[0],i)));
+  const current=String(t.paused?1:t.c.excused.includes(mon(0))?2:t.c.excused.includes(mon(1))?3:0);
+  box.value=current;
   box.addEventListener('change',async()=>{const a=acts[box.value];
-    if(!a||!confirm(a[0]+': '+t.name+'?')){box.value='';return;}
-    const r=await sb.rpc(a[1],a[2]);if(r.error){$('out').textContent='That did not work.';box.value='';return;}
+    if(!confirm(a[0]+': '+t.name+'?')){box.value=current;return;}
+    const r=await sb.rpc(a[1],a[2]);if(r.error){$('out').textContent='That did not work.';box.value=current;return;}
     const d=await sb.rpc('admin_people');if(!d.error){data=d.data;draw();}});
   return box;
 }
