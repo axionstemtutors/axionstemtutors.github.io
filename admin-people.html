@@ -58,8 +58,8 @@ const VIEWS={
       t.c.days+' days offered, '+t.c.done+' sessions'+(t.c.excused.length?' (excused: '+t.c.excused.join(', ')+')':''),
       t.c.met+' of '+t.c.counted+(t.c.misses>=2?' - PAUSE suggested':t.c.misses===1?' - send reminder':''),
       t.status==='approved'?actions(t):'']},
-  parents:{label:'Parents',cols:['Name','Email','Consent','Children'],
-    row:p=>[p.name,p.email,p.consent?'complete':'not complete',list(p.children)]},
+  parents:{label:'Parents',cols:['Name','Email','Consent','Public sharing','Children'],
+    row:p=>[p.name,p.email,p.consent?'complete':'not complete',p.public===true?'yes':p.public===false?'no':'not answered',list(p.children)]},
   students:{label:'Students',cols:['Name','Grade','Subjects','Parent','Parent email','Tutors','Hours tutored'],
     row:k=>[k.name,k.grade,list(k.subjects),k.parent,k.email,list(k.tutors),hrs(k.minutes)]}
 };

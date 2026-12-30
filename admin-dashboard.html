@@ -58,7 +58,11 @@ async function load(){
   todo(x.applications+' tutor applications waiting','admin-tutors.html');
   todo(x.hours+' session reports waiting for approval','admin-matching.html');
   todo(x.unanswered+' sessions waiting for a parent to answer','admin-matching.html');
-  todo('Tutors behind: '+(x.behind.join(', ')||'none'),'admin-people.html');
+  const li=el($('todo'),'li');
+  if(!x.behind.length)el(li,'span','0 tutors behind');
+  else{const det=el(li,'details');el(det,'summary',x.behind.length+' tutors behind');
+    const ul=el(det,'ul');x.behind.forEach(n=>el(ul,'li',n));
+    const a=el(det,'a','Open People and hours');a.href='admin-people.html';}
   const box=$('msgs');box.textContent='';
   m.data.forEach(k=>{
     const c=el(box,'div');c.className='card';
