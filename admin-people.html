@@ -9,9 +9,13 @@
   <link rel="stylesheet" href="styles.css?v=3">
   <link rel="stylesheet" href="forms.css?v=3">
   <style>
-    .tbl{overflow-x:auto;margin-top:1rem}
-    .tbl table{border-collapse:collapse;width:100%;min-width:900px}
-    .tbl th,.tbl td{border-bottom:1px solid rgba(255,255,255,.2);padding:.5rem .6rem;text-align:left;vertical-align:top}
+    #main .wrap{max-width:min(1300px,100%)}
+    .tbl{margin-top:1rem}
+    .tbl table{border-collapse:collapse;width:100%;font-size:.95rem}
+    .tbl th,.tbl td{border-bottom:1px solid rgba(255,255,255,.2);padding:.5rem .4rem;text-align:left;vertical-align:top;white-space:pre-line;overflow-wrap:anywhere}
+    @media(max-width:900px){.tbl thead{display:none}.tbl table,.tbl tbody,.tbl tr,.tbl td{display:block;width:auto}
+      .tbl tr{border-bottom:2px solid rgba(255,255,255,.4);padding:.5rem 0}.tbl td{border:0;padding:.2rem 0}
+      .tbl td::before{content:attr(data-label) ": ";font-weight:700}}
     .tbl button{margin:.15rem .25rem .15rem 0;padding:.35rem .6rem;font-size:.9rem}
       .tabs button{margin:0 .5rem .75rem 0;padding:.5rem 1rem;font:inherit;cursor:pointer}
     .tabs button[aria-pressed=true]{font-weight:700;outline:3px solid var(--cs)}
@@ -54,19 +58,18 @@ const $=(id)=>document.getElementById(id);
 const hrs=(m)=>(m/60).toFixed(1);
 const list=(a)=>(a||[]).join(', ')||'none';
 const VIEWS={
-  tutors:{label:'Tutors',cols:['Name','Email','Grade','High school','Subjects','Status','Approved hours','Hours waiting','Monthly activity','Actions'],
-    row:t=>[t.name,t.email,t.grade,t.school||'',list(t.subjects),t.paused?'paused':t.status,hrs(t.approved),hrs(t.waiting),
+  tutors:{label:'Tutors',cols:['Tutor','School','Subjects','Status','Hours','Monthly activity','Actions'],
+    row:t=>[t.name+'\n'+t.email,'Grade '+t.grade+'\n'+(t.school||''),list(t.subjects),t.paused?'paused':t.status,hrs(t.approved)+' approved\n'+hrs(t.waiting)+' waiting',
       activity(t.c),
       t.status==='approved'?actions(t):'']},
   parents:{label:'Parents',cols:['Name','Email','Consent','Public sharing','Children'],
     row:p=>[p.name,p.email,p.consent?'complete':'not complete',p.public===true?'yes':p.public===false?'no':'not answered',list(p.children)]},
-  students:{label:'Students',cols:['Name','Grade','Subjects','Parent','Parent email','Tutors','Sessions','Hours tutored'],
-    row:k=>[k.name,k.grade,list(k.subjects),k.parent,k.email,list(k.tutors),k.sessions,hrs(k.minutes)]}
+  students:{label:'Students',cols:['Name','Grade','Subjects','Parent','Parent email','Tutors','Sessions'],
+    row:k=>[k.name,k.grade,list(k.subjects),k.parent,k.email,list(k.tutors),k.sessions]}
 };
 let data=null,view='tutors';
 function activity(c){
-  const box=document.createElement('div');box.style.whiteSpace='nowrap';
-  const now=new Date(),name=(n)=>new Date(now.getFullYear(),now.getMonth()+n,1).toLocaleString(undefined,{month:'short'});
+  const box=document.createElement('div');const now=new Date(),name=(n)=>new Date(now.getFullYear(),now.getMonth()+n,1).toLocaleString(undefined,{month:'short'});
   const line=(x)=>{const d=document.createElement('div');d.textContent=x;box.appendChild(d);};
   const num=(n,w)=>n+' '+w+(n===1?'':'s');
   line(name(0)+': '+num(c.days,'day')+', '+num(c.done,'session'));
@@ -99,7 +102,7 @@ function draw(){
   let n=0;
   $('sortbox').hidden=view!=='students';
   (view==='students'?data.students.slice().sort((a,b)=>$('sort').value*(a.sessions-b.sessions||a.minutes-b.minutes)):data[view]).map(v.row).filter(r=>!q||r.filter(c=>typeof c!=='object').join(' ').toLowerCase().includes(q)).forEach(r=>{
-    const tr=body.insertRow();r.forEach(c=>{tr.insertCell().append(c);});n++;
+    const tr=body.insertRow();r.forEach((c,i)=>{const td=tr.insertCell();td.dataset.label=v.cols[i];td.append(c);});n++;
   });
   $('out').textContent=n?'':'Nothing to show.';
   Array.from($('tabs').children).forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.view===view));});
