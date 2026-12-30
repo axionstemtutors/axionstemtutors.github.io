@@ -59,14 +59,16 @@ async function setStatus(id,status,confirmed,note){
 }
 
 async function render(){
-  const [tp,pr,ap]=await Promise.all([
+  const [tp,pr,ap,pe]=await Promise.all([
     sb.from('tutor_profiles').select('id,grade,subjects,status,approved_at,admin_note,created_at'),
     sb.from('profiles').select('id,full_name').eq('role','tutor'),
-    sb.from('tutor_applications').select('tutor_id,high_school,school_city,school_state,why,answers,interview_times,languages,other_languages,updated_at')
+    sb.from('tutor_applications').select('tutor_id,high_school,school_city,school_state,why,answers,interview_times,languages,other_languages,updated_at'),
+    sb.rpc('admin_people')
   ]);
   if(tp.error||pr.error||ap.error){$('out').textContent='Could not load the data.';return;}
   const names={};(pr.data||[]).forEach(p=>{names[p.id]=p.full_name||'(no name)';});
   const apps={};(ap.data||[]).forEach(x=>{apps[x.tutor_id]=x;});
+  const emails={};((pe.data&&pe.data.tutors)||[]).forEach(x=>{emails[x.id]=x.email;});
   const order={pending:0,approved:1,rejected:2};
   const list=(tp.data||[]).slice().sort((a,b)=>(order[a.status]-order[b.status])||(new Date(a.created_at||0)-new Date(b.created_at||0)));
   const cards=$('cards');cards.textContent='';
@@ -76,6 +78,7 @@ async function render(){
     const h=document.createElement('h3');h.textContent=name+' ('+t.id.slice(0,8)+')';
     const pill=document.createElement('span');pill.className='pill';pill.textContent=t.status;h.appendChild(pill);card.appendChild(h);
     line(card,'Grade '+t.grade+' | '+(t.subjects||[]).join(', '));
+    if(emails[t.id]){const e=document.createElement('p'),a=document.createElement('a');a.href='mailto:'+encodeURIComponent(emails[t.id]);a.textContent=emails[t.id];e.append('Email: ',a);card.appendChild(e);}
     if(t.status==='approved')line(card,'Approved '+fd(t.approved_at)+(t.admin_note?' | '+t.admin_note:''));
     if(t.status==='rejected'&&t.admin_note)line(card,'Note: '+t.admin_note);
 
