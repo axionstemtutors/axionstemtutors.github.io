@@ -66,7 +66,7 @@ async function render(){
     el(det,'summary',when(k.starts_at)+' | '+k.subject+': '+k.topic+' (grades '+k.band+') | '+k.students.length+' of 3');
     el(det,'p','Tutor: '+k.tutor+' | '+k.tutor_email);
     if(k.students.length)video(det,k.room);
-    k.students.forEach(x=>{const p=el(det,'p',x.child+' | Parent: '+x.parent+' | '+(x.phone||'no phone')+' | '+x.email+' ');
+    k.students.forEach(x=>{const p=el(det,'p',x.child+(x.note?' | Homework: '+x.note:'')+' | Parent: '+x.parent+' | '+(x.phone||'no phone')+' | '+x.email+' ');
       button(p,'Remove student',async()=>{if(confirm('Remove '+x.child+' from this class?'))await act('answer_session',{p_id:x.session_id,p_action:'cancel'});});});
     button(det,'Cancel class',async()=>{if(confirm('Cancel this whole class? Contact the families and tutor afterwards.'))await act('remove_class',{p_slot:k.slot_id});});
   });

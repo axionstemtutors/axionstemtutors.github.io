@@ -8,7 +8,7 @@
   <link rel="icon" type="image/png" href="favicon.png">
   <link rel="stylesheet" href="styles.css?v=3">
   <link rel="stylesheet" href="forms.css?v=3">
-  <style>#open p{display:grid;grid-template-columns:1fr auto;gap:1rem;align-items:center;margin:0;padding:.6rem 1rem;border-bottom:1px solid var(--line)}#open p:last-child{border-bottom:0}#open p button{margin:0;width:6rem}#open details details{margin:.6rem}#open h3{margin:0;padding:.8rem 1rem .2rem}#avail h2~h2{margin-top:2.5rem}#sf+#out{margin-top:1rem}</style>
+  <style>#open p{display:grid;grid-template-columns:1fr auto;gap:1rem;align-items:center;margin:0;padding:.6rem 1rem;border-bottom:1px solid var(--line)}#open p:last-child{border-bottom:0}#open p button{margin:0;width:6rem}#open details details{margin:.6rem}#open .hw{padding:.6rem 1rem}#open .hw p{display:block;border:0;padding:0}#open h3{margin:0;padding:.8rem 1rem .2rem}#avail h2~h2{margin-top:2.5rem}#sf+#out{margin-top:1rem}</style>
   <style>#list{margin-top:2.5rem}#list .item{border:1px solid var(--line);border-radius:.5rem;padding:.8rem 1rem;margin:.75rem 0}#list .item p{margin:.25rem 0}#list details{margin-top:1rem}#list details .item{margin:.75rem 1rem}</style>
 </head>
 <body>
@@ -121,7 +121,8 @@ async function tutorView(){
     const d=el(box,'div');d.className='form';const start=new Date(k.starts_at),n=k.students.length;
     el(d,'h3',when(k.starts_at));
     el(d,'p',k.topic?k.subject+': '+k.topic+' (grades '+k.band+')':'Old open time without a topic');
-    if(k.topic)el(d,'p',n?n+' of 3 students: '+k.students.join('; '):start-Date.now()<864e5?'Cancelled: nobody joined 24 hours ahead.':k.closed?"Closed to new students: you've reached your class limit for this part of the month. To reopen it, raise your monthly maximum above.":'No students yet.');
+    if(k.topic)el(d,'p',n?n+' of 3 students:':start-Date.now()<864e5?'Cancelled: nobody joined 24 hours ahead.':k.closed?"Closed to new students: you've reached your class limit for this part of the month. To reopen it, raise your monthly maximum above.":'No students yet.');
+    k.students.forEach(x=>el(d,'p',x));
     if(k.room)video(d,k.room);
     if(n&&start<new Date())button(d,'Report my minutes',()=>report(k.session_id));
     if(start>new Date())button(d,n?'Cancel class':'Remove',async()=>{if(!n||confirm('Cancel this class for all '+n+' students?'))await act('remove_class',{p_slot:k.slot_id});});
@@ -143,7 +144,17 @@ async function parentView(){
     const det=el(box,'details');det.open=opened.has(id);det.addEventListener('toggle',()=>{det.open?opened.add(id):opened.delete(id);});
     el(det,'summary','Classes for '+list[0].child_name+' ('+list.length+')');
     const row=(parent,k)=>{const p=el(parent,'p',when(k.starts_at)+' | '+k.subject+': '+k.topic+' with '+k.tutor_name+' | '+k.seats_left+(k.seats_left===1?' seat':' seats')+' left ');
-      button(p,'Join',async()=>{if(confirm('Sign '+k.child_name+' up for '+k.topic+' on '+when(k.starts_at)+'?'))await act('join_class',{p_slot:k.slot_id,p_child:k.child_id});});};
+      let box=null;
+      button(p,'Join',async()=>{
+        if(k.topic!=='Homework help and review'){if(confirm('Sign '+k.child_name+' up for '+k.topic+' on '+when(k.starts_at)+'?'))await act('join_class',{p_slot:k.slot_id,p_child:k.child_id});return;}
+        if(box){box.remove();box=null;return;}
+        box=document.createElement('div');box.className='hw';p.after(box);
+        const l=el(box,'label','What homework does '+k.child_name+' need help with?');l.htmlFor='hw'+k.slot_id+k.child_id;
+        el(box,'p',"We'll help your child understand it, but we won't do the work for them. Please leave out personal details.").className='note';
+        const t=el(box,'textarea');t.id=l.htmlFor;t.maxLength=200;t.rows=3;t.placeholder='Example: adding fractions, worksheet due Friday';
+        button(box,'Sign up',async()=>{if(t.value.trim().length<5){t.focus();return;}await act('join_class',{p_slot:k.slot_id,p_child:k.child_id,p_note:t.value.trim()});});
+        t.focus();
+      });};
     list.filter(k=>!k.higher).forEach(k=>row(det,k));
     const up=list.filter(k=>k.higher);
     if(!up.length)return;
