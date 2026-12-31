@@ -8,7 +8,7 @@
   <link rel="icon" type="image/png" href="favicon.png">
   <link rel="stylesheet" href="styles.css?v=3">
   <link rel="stylesheet" href="forms.css?v=3">
-  <style>#open p{display:grid;grid-template-columns:1fr auto;gap:1rem;align-items:center;margin:0;padding:.6rem 1rem;border-bottom:1px solid var(--line)}#open p:last-child{border-bottom:0}#open p button{margin:0;width:6rem}</style>
+  <style>#open p{display:grid;grid-template-columns:1fr auto;gap:1rem;align-items:center;margin:0;padding:.6rem 1rem;border-bottom:1px solid var(--line)}#open p:last-child{border-bottom:0}#open p button{margin:0;width:6rem}#open details details{margin:.6rem}#open h3{margin:0;padding:.8rem 1rem .2rem}</style>
   <style>#list{margin-top:2.5rem}#list .item{border:1px solid var(--line);border-radius:.5rem;padding:.8rem 1rem;margin:.75rem 0}#list .item p{margin:.25rem 0}#list details{margin-top:1rem}#list details .item{margin:.75rem 1rem}</style>
 </head>
 <body>
@@ -138,8 +138,16 @@ async function parentView(){
   Object.entries(kids).forEach(([id,list])=>{
     const det=el(box,'details');det.open=opened.has(id);det.addEventListener('toggle',()=>{det.open?opened.add(id):opened.delete(id);});
     el(det,'summary','Classes for '+list[0].child_name+' ('+list.length+')');
-    list.forEach(k=>{const p=el(det,'p',when(k.starts_at)+' | '+k.subject+': '+k.topic+' with '+k.tutor_name+' | '+k.seats_left+(k.seats_left===1?' seat':' seats')+' left ');
-      button(p,'Join',async()=>{if(confirm('Sign '+k.child_name+' up for '+k.topic+' on '+when(k.starts_at)+'?'))await act('join_class',{p_slot:k.slot_id,p_child:k.child_id});});});
+    const row=(parent,k)=>{const p=el(parent,'p',when(k.starts_at)+' | '+k.subject+': '+k.topic+' with '+k.tutor_name+' | '+k.seats_left+(k.seats_left===1?' seat':' seats')+' left ');
+      button(p,'Join',async()=>{if(confirm('Sign '+k.child_name+' up for '+k.topic+' on '+when(k.starts_at)+'?'))await act('join_class',{p_slot:k.slot_id,p_child:k.child_id});});};
+    list.filter(k=>!k.higher).forEach(k=>row(det,k));
+    const up=list.filter(k=>k.higher);
+    if(!up.length)return;
+    const more=el(det,'details');more.open=opened.has('up'+id);more.addEventListener('toggle',()=>{more.open?opened.add('up'+id):opened.delete('up'+id);});
+    el(more,'summary','Ready for more? Higher grade classes ('+up.length+')');
+    el(more,'p',"If you're sure your child is ready for the next level, feel free to join.");
+    [['4','Grade 4'],['5-6','Grades 5-6']].forEach(([band,title])=>{const g=up.filter(k=>k.band===band);if(!g.length)return;
+      el(more,'h3',title);g.forEach(k=>row(more,k));});
   });
   const h=$('list');h.textContent='';
   if(r.error){$('out').textContent='Could not load your classes.';return;}
