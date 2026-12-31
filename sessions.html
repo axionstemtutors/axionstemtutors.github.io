@@ -121,7 +121,7 @@ async function tutorView(){
     const d=el(box,'div');d.className='form';const start=new Date(k.starts_at),n=k.students.length;
     el(d,'h3',when(k.starts_at));
     el(d,'p',k.topic?k.subject+': '+k.topic+' (grades '+k.band+')':'Old open time without a topic');
-    if(k.topic)el(d,'p',n?n+' of 3 students: '+k.students.join('; '):start-Date.now()<864e5?'Cancelled: nobody joined 24 hours ahead.':'No students yet.');
+    if(k.topic)el(d,'p',n?n+' of 3 students: '+k.students.join('; '):start-Date.now()<864e5?'Cancelled: nobody joined 24 hours ahead.':k.closed?"Closed to new students: you've reached your class limit for this part of the month. To reopen it, raise your monthly maximum above.":'No students yet.');
     if(k.room)video(d,k.room);
     if(n&&start<new Date())button(d,'Report my minutes',()=>report(k.session_id));
     if(start>new Date())button(d,n?'Cancel class':'Remove',async()=>{if(!n||confirm('Cancel this class for all '+n+' students?'))await act('remove_class',{p_slot:k.slot_id});});
@@ -176,7 +176,7 @@ async function parentView(){
 }
 async function render(){await (role==='tutor'?tutorView():parentView());}
 $('csubj').addEventListener('change',topics);$('band').addEventListener('change',topics);$('day').addEventListener('change',times);
-$('max').addEventListener('change',async()=>{const r=await sb.rpc('my_session_limit',{p_new:Number($('max').value)});$('out').textContent=r.error?'Could not save that.':'Saved.';});
+$('max').addEventListener('change',async()=>{const r=await sb.rpc('my_session_limit',{p_new:Number($('max').value)});$('out').textContent=r.error?'Could not save that.':'Saved.';if(!r.error)await render();});
 $('newsubj').addEventListener('change',()=>{$('newans').value='';newSubject();});
 $('newans').addEventListener('input',newSubject);
 $('reqbtn').addEventListener('click',async()=>{const a={p_subject:$('newsubj').value,p_answer:$('newans').value};$('newans').value='';await act('request_subject',a);});
