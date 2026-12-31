@@ -164,7 +164,7 @@ async function parentView(){
   const over=(x)=>Date.now()-new Date(x.starts_at)>36e5;
   const next=r.data.filter(x=>x.status==='confirmed'&&!over(x)).sort(byDate);
   // Cancelled classes are folded away, and disappear once their date has passed.
-  const gone=r.data.filter(x=>x.status==='cancelled'&&new Date(x.starts_at)>new Date()).sort(byDate);
+  const gone=r.data.filter(x=>x.status==='cancelled'&&new Date(x.starts_at)>new Date()&&!next.some(y=>y.starts_at===x.starts_at&&y.nickname===x.nickname)).sort(byDate);
   const past=r.data.filter(x=>['reported','completed'].includes(x.status)||(x.status==='confirmed'&&over(x))).sort(byDate).reverse();
   if(!next.length)el(h,'p','No upcoming classes.');
   next.forEach(x=>{const c=item(h,x);
