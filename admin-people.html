@@ -76,6 +76,7 @@ function activity(c){
   line(name(1)+': '+num(c.next_days,'day')+', '+c.next_done+' booked');
   if(c.counted)line('Met '+c.met+' of '+c.counted+' past months'+(c.misses>=2?' - PAUSE suggested':c.misses===1?' - send reminder':''));
   if(c.excused.length)line('Excused: '+c.excused.join(', '));
+  if(c.early.length)line('Can finish early: '+c.early.join(', '));
   return box;
 }
 function actions(t){
@@ -84,9 +85,11 @@ function actions(t){
   const acts=[['None','admin_clear_tutor',{p_tutor:t.id}],
     ['Pause','admin_set_tutor_paused',{p_tutor:t.id,p_paused:true}],
     ['Excuse this month','admin_excuse_tutor',{p_tutor:t.id,p_months_ahead:0}],
-    ['Excuse next month','admin_excuse_tutor',{p_tutor:t.id,p_months_ahead:1}]];
+    ['Excuse next month','admin_excuse_tutor',{p_tutor:t.id,p_months_ahead:1}],
+    ['Finish early this month','admin_allow_early',{p_tutor:t.id,p_months_ahead:0}],
+    ['Finish early next month','admin_allow_early',{p_tutor:t.id,p_months_ahead:1}]];
   acts.forEach((a,i)=>box.add(new Option(a[0],i)));
-  const current=String(t.paused?1:t.c.excused.includes(mon(0))?2:t.c.excused.includes(mon(1))?3:0);
+  const current=String(t.paused?1:t.c.excused.includes(mon(0))?2:t.c.excused.includes(mon(1))?3:t.c.early.includes(mon(0))?4:t.c.early.includes(mon(1))?5:0);
   box.value=current;
   box.addEventListener('change',async()=>{const a=acts[box.value];
     if(!confirm(a[0]+': '+t.name+'?')){box.value=current;return;}
