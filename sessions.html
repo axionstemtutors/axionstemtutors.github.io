@@ -149,10 +149,11 @@ async function parentView(){
     el(c,'p','Tutor: '+x.tutor_name+(x.nickname?' | For: '+x.nickname:''));
     return c;};
   const byDate=(a,b)=>new Date(a.starts_at)-new Date(b.starts_at);
-  const next=r.data.filter(x=>x.status==='confirmed').sort(byDate);
+  const over=(x)=>Date.now()-new Date(x.starts_at)>36e5;
+  const next=r.data.filter(x=>x.status==='confirmed'&&!over(x)).sort(byDate);
   // Cancelled classes are folded away, and disappear once their date has passed.
   const gone=r.data.filter(x=>x.status==='cancelled'&&new Date(x.starts_at)>new Date()).sort(byDate);
-  const past=r.data.filter(x=>['reported','completed'].includes(x.status)).sort(byDate).reverse();
+  const past=r.data.filter(x=>['reported','completed'].includes(x.status)||(x.status==='confirmed'&&over(x))).sort(byDate).reverse();
   if(!next.length)el(h,'p','No upcoming classes.');
   next.forEach(x=>{const c=item(h,x);
     if(x.room)video(c,x.room);
