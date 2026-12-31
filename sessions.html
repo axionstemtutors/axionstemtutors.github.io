@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="styles.css?v=3">
   <link rel="stylesheet" href="forms.css?v=3">
   <style>#open p{display:grid;grid-template-columns:1fr auto;gap:1rem;align-items:center;margin:0;padding:.6rem 1rem;border-bottom:1px solid var(--line)}#open p:last-child{border-bottom:0}#open p button{margin:0;width:6rem}</style>
+  <style>#list{margin-top:2.5rem}#list .item{border:1px solid var(--line);border-radius:.5rem;padding:.8rem 1rem;margin:.75rem 0}#list .item p{margin:.25rem 0}#list details{margin-top:1rem}#list details .item{margin:.75rem 1rem}</style>
 </head>
 <body>
   <a class="skip" href="#main">Skip to main content</a>
@@ -143,15 +144,22 @@ async function parentView(){
   const h=$('list');h.textContent='';
   if(r.error){$('out').textContent='Could not load your classes.';return;}
   el(h,'h2','Your classes');
-  if(!r.data.length)el(h,'p','None yet.');
-  r.data.forEach(x=>{
-    const c=el(h,'div');c.className='form';
-    el(c,'h3',when(x.starts_at)+' | '+x.subject);
+  const item=(parent,x)=>{const c=el(parent,'div');c.className='item';
+    el(c,'strong',when(x.starts_at)+' | '+x.subject);
     el(c,'p','Tutor: '+x.tutor_name+(x.nickname?' | For: '+x.nickname:''));
-    el(c,'p','Status: '+(x.status==='reported'?'completed':x.status));
+    return c;};
+  const byDate=(a,b)=>new Date(a.starts_at)-new Date(b.starts_at);
+  const next=r.data.filter(x=>x.status==='confirmed').sort(byDate);
+  // Cancelled classes are folded away, and disappear once their date has passed.
+  const gone=r.data.filter(x=>x.status==='cancelled'&&new Date(x.starts_at)>new Date()).sort(byDate);
+  const past=r.data.filter(x=>['reported','completed'].includes(x.status)).sort(byDate).reverse();
+  if(!next.length)el(h,'p','No upcoming classes.');
+  next.forEach(x=>{const c=item(h,x);
     if(x.room)video(c,x.room);
-    if(x.status==='confirmed'&&new Date(x.starts_at)-Date.now()>864e5)button(c,'Leave class',async()=>{if(confirm('Leave this class?'))await act('answer_session',{p_id:x.id,p_action:'cancel'});});
+    if(new Date(x.starts_at)-Date.now()>864e5)button(c,'Leave class',async()=>{if(confirm('Leave this class?'))await act('answer_session',{p_id:x.id,p_action:'cancel'});});
   });
+  [['Cancelled',gone],['Past classes',past]].forEach(([title,list])=>{if(!list.length)return;
+    const det=el(h,'details');el(det,'summary',title+' ('+list.length+')');list.forEach(x=>item(det,x));});
 }
 async function render(){await (role==='tutor'?tutorView():parentView());}
 $('csubj').addEventListener('change',topics);$('band').addEventListener('change',topics);$('day').addEventListener('change',times);
