@@ -25,7 +25,7 @@
       <div class="msg" id="out" role="status" aria-live="polite"></div>
       <div class="form" id="avail" hidden>
         <h2>Create a class</h2>
-        <p class="sub">Each class is 60 minutes for up to 3 students. Offer classes on at least 4 different days a month, at least 3 days ahead. No more than 2 classes a day.</p>
+        <p class="sub">Each class is 60 minutes for up to 3 students. Each month, offer classes on at least 2 different days from the 1st to the 15th and 2 from the 16th on, at least 3 days ahead. No more than 2 classes a day.</p>
         <label for="max">Most classes I want to teach each month</label><select id="max"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select>
         <form id="sf"><label for="csubj">Subject</label><select id="csubj" required></select>
           <label for="band">Grades</label><select id="band"><option value="2-3">Grades 2-3</option><option value="4">Grade 4</option><option value="5-6">Grades 5-6</option></select>
@@ -114,8 +114,8 @@ async function tutorView(){
   const [c,r]=await Promise.all([sb.rpc('my_classes'),sb.rpc('my_sessions')]);
   const box=$('classes');box.textContent='';
   const list=c.data||[];
-  const days={};list.forEach(k=>{const d=new Date(k.starts_at);if(d<new Date())return;const m=d.toLocaleString(undefined,{month:'long'});(days[m]=days[m]||new Set()).add(d.getDate());});
-  Object.entries(days).forEach(([m,v])=>el(box,'p',m+': '+v.size+' of 4 different days'+(v.size>=4?' \u2713':'')));
+  const mc=await sb.rpc('my_commitment');
+  ((mc.data&&mc.data.halves)||[]).forEach(h=>el(box,'p',h.month+' days offered: '+h.first+' of 2 (1st-15th), '+h.second+' of 2 (16th on)'+(h.first>=2&&h.second>=2?' \u2713':'')));
   if(!list.length)el(box,'p','No classes yet.');
   list.forEach(k=>{
     const d=el(box,'div');d.className='form';const start=new Date(k.starts_at),n=k.students.length;
