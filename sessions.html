@@ -8,7 +8,7 @@
   <link rel="icon" type="image/png" href="favicon.png">
   <link rel="stylesheet" href="styles.css?v=3">
   <link rel="stylesheet" href="forms.css?v=3">
-  <style>#open p{display:grid;grid-template-columns:1fr auto;gap:1rem;align-items:center;margin:0;padding:.6rem 1rem;border-bottom:1px solid var(--line)}#open p:last-child{border-bottom:0}#open p button{margin:0;width:6rem}#open details details{margin:.6rem}.rules h3{margin:1.2rem 1rem .3rem;font-size:1.05rem}.rules p,.rules ul{margin:.3rem 1rem}.rules p{padding:0}.rules>:last-child{margin-bottom:1rem}#open .hw{padding:.6rem 1rem}#open .hw p{display:block;border:0;padding:0}#open h3{margin:0;padding:.8rem 1rem .2rem}#avail h2~h2{margin-top:2.5rem}#sf+#out{margin-top:1rem}</style>
+  <style>#open p{display:grid;grid-template-columns:1fr auto;gap:1rem;align-items:center;margin:0;padding:.6rem 1rem;border-bottom:1px solid var(--line)}#open p:last-child{border-bottom:0}#open p button{margin:0;width:6rem}#open details details{margin:.6rem}.rules h3{margin:1.2rem 1rem .3rem;font-size:1.05rem}.rules p,.rules ul{margin:.3rem 1rem}.rules p{padding:0}.rules table{margin:.5rem 1rem;border-collapse:collapse}.rules th,.rules td{border:1px solid var(--line);padding:.3rem .8rem;text-align:left}.rules>:last-child{margin-bottom:1rem}#open .hw{padding:.6rem 1rem}#open .hw p{display:block;border:0;padding:0}#open h3{margin:0;padding:.8rem 1rem .2rem}#avail h2~h2{margin-top:2.5rem}#sf+#out{margin-top:1rem}</style>
   <style>#list{margin-top:2.5rem}#list .item{border:1px solid var(--line);border-radius:.5rem;padding:.8rem 1rem;margin:.75rem 0}#list .item p{margin:.25rem 0}#list details{margin-top:1rem}#list details .item{margin:.75rem 1rem}</style>
 </head>
 <body>
@@ -27,23 +27,11 @@
         <h2>Create a class</h2>
         <p class="sub">Each class is 60 minutes for up to 3 students.</p>
         <details class="rules"><summary>Class rules</summary>
-          <h3>Your monthly commitment</h3>
-          <p>Offer classes on at least 4 different days a month: 2 from the 1st to the 15th, and 2 from the 16th on. For example, if your maximum is 2, offer 4 classes and teach up to 2. Teaching 2 classes in a month also meets your commitment.</p>
-          <h3>When you can hold a class</h3>
-          <ul><li>Weekdays: start between 4 and 7 PM. Weekends: between 9 AM and 7 PM. All Eastern time.</li>
-          <li>Book 3 days to 10 weeks ahead.</li>
-          <li>Your own classes cannot overlap.</li>
-          <li>Only subjects you are approved for.</li></ul>
-          <h3>If a class is not accepted</h3>
-          <p>You will see a message asking you to pick something else. This happens when other tutors have already covered it:</p>
-          <ul><li>That topic and grade level already has 2 open classes that week, or 1 on that day.</li>
-          <li>That grade level already has 2 open classes at that time.</li></ul>
-          <h3>How many classes you will teach</h3>
-          <p>Pick your monthly maximum below (2 to 6). Once students have filled that many classes, parents can no longer see your other empty classes that month, and you won't have to teach any more.</p>
-          <h3>Before and after class</h3>
-          <ul><li>If nobody joins by 24 hours before, the class is cancelled and you do not need to attend.</li>
-          <li>Keep your camera on.</li>
-          <li>Afterward, report your minutes so we can approve your volunteer hours.</li></ul></details>
+          <p>Offer classes whenever you want: weekdays starting 4 to 7 PM, weekends 9 AM to 7 PM (Eastern), 3 days to 10 weeks ahead.</p>
+          <p><strong>Each month,</strong> offer classes on at least 4 different days (or teach 2 classes). You teach the ones students join, up to your monthly maximum. We suggest offering a couple extra, since some may not fill:</p>
+          <table><tr><th>Your maximum</th><th>Suggested offers</th></tr><tr><td>2</td><td>4</td></tr><tr><td>3</td><td>5</td></tr><tr><td>4</td><td>6</td></tr><tr><td>5</td><td>7</td></tr><tr><td>6</td><td>8</td></tr></table>
+          <p><strong>Some choices may not be accepted.</strong> If other tutors already cover that topic or time, you'll see a message asking you to pick another. Once you reach your maximum, parents no longer see your other empty classes that month.</p>
+          <p>If nobody joins 24 hours before a class, it's cancelled. Keep your camera on, and report your minutes afterward.</p></details>
         <label for="max">Most classes I want to teach each month</label><select id="max"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select>
         <form id="sf"><label for="csubj">Subject</label><select id="csubj" required></select>
           <label for="band">Grades</label><select id="band"><option value="2-3">Grades 2-3</option><option value="4">Grade 4</option><option value="5-6">Grades 5-6</option></select>
@@ -133,7 +121,7 @@ async function tutorView(){
   const box=$('classes');box.textContent='';
   const list=c.data||[];
   const mc=await sb.rpc('my_commitment');
-  ((mc.data&&mc.data.halves)||[]).forEach(h=>el(box,'p',h.month+' days offered: '+h.first+' of 2 (1st-15th), '+h.second+' of 2 (16th on)'+(h.first>=2&&h.second>=2?' \u2713':'')));
+  ((mc.data&&mc.data.halves)||[]).forEach(h=>el(box,'p',h.month+': '+(h.first+h.second)+' of 4 days offered'+(h.first+h.second>=4?' \u2713':'')));
   if(!list.length)el(box,'p','No classes yet.');
   list.forEach(k=>{
     const d=el(box,'div');d.className='form';const start=new Date(k.starts_at),n=k.students.length;
