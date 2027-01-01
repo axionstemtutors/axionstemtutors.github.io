@@ -85,8 +85,13 @@ function orient(t){
   const wrap=document.createElement('div'),l=document.createElement('label'),c=document.createElement('input');
   c.type='checkbox';c.checked=t.oriented;l.append(c,' Orientation done');
   c.addEventListener('change',async()=>{const r=await sb.rpc('admin_set_oriented',{p_tutor:t.id,p_done:c.checked});
-    if(r.error){$('out').textContent='That did not work.';c.checked=!c.checked;return;}t.oriented=c.checked;});
-  wrap.append(actions(t),l);return wrap;
+    if(r.error){$('out').textContent='That did not work.';c.checked=!c.checked;return;}t.oriented=c.checked;draw();});
+  const b=document.createElement('button');b.type='button';
+  b.textContent=t.orientation_excused?'Undo orientation excuse':'Excuse from orientation';
+  b.addEventListener('click',async()=>{if(!confirm(b.textContent+': '+t.name+'?'))return;
+    const r=await sb.rpc('admin_excuse_orientation',{p_tutor:t.id,p_excused:!t.orientation_excused});
+    if(r.error){$('out').textContent='That did not work.';return;}t.orientation_excused=!t.orientation_excused;draw();});
+  wrap.append(actions(t),l);if(!t.oriented)wrap.append(b);return wrap;
 }
 function actions(t){
   const box=document.createElement('select');box.setAttribute('aria-label','Actions for '+t.name);
