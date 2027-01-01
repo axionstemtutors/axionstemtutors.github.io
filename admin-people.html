@@ -38,6 +38,8 @@
       </div>
       <div id="area" hidden>
         <div class="tabs" id="tabs"></div>
+        <p><button type="button" id="copyt">Copy all tutor emails</button> <button type="button" id="copyp">Copy all parent emails</button></p>
+        <textarea id="emails" rows="3" readonly hidden aria-label="Email addresses"></textarea>
         <label for="find">Search</label> <input type="search" id="find">
         <span id="sortbox" hidden><label for="sort">Sort</label> <select id="sort"><option value="1">Fewest sessions first</option><option value="-1">Most sessions first</option></select></span>
         <div class="msg" id="out" role="status" aria-live="polite"></div>
@@ -119,6 +121,13 @@ function draw(){
     b.addEventListener('click',()=>{view=k;draw();});$('tabs').appendChild(b);
   });
   $('find').addEventListener('input',draw);$('sort').addEventListener('change',draw);
+  // Tutors: approved only. Addresses go in BCC so people don't see each other's.
+  [['copyt','tutor',()=>data.tutors.filter(t=>t.status==='approved')],['copyp','parent',()=>data.parents]].forEach(([id,who,list])=>
+    $(id).addEventListener('click',async()=>{const e=list().map(x=>x.email).filter(Boolean),box=$('emails');
+      if(!e.length){$('out').textContent='No '+who+' emails yet.';return;}
+      box.value=e.join(', ');
+      try{await navigator.clipboard.writeText(box.value);box.hidden=true;$('out').textContent='Copied '+e.length+' '+who+' emails. Paste them into BCC.';}
+      catch(x){box.hidden=false;box.select();$('out').textContent='Press Ctrl+C (Cmd+C on Mac) to copy, then paste into BCC.';}}));
   $('area').hidden=false;draw();
 })();
 </script>
