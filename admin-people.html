@@ -39,7 +39,7 @@
       <div id="area" hidden>
         <div class="tabs" id="tabs"></div>
         <p><button type="button" id="copyt">Copy all tutor emails</button> <button type="button" id="copyp">Copy all parent emails</button></p>
-        <p id="orient" class="note"></p>
+        <div id="orient" class="form"></div>
         <textarea id="emails" rows="3" readonly hidden aria-label="Email addresses"></textarea>
         <label for="find">Search</label> <input type="search" id="find">
         <span id="sortbox" hidden><label for="sort">Sort</label> <select id="sort"><option value="1">Fewest sessions first</option><option value="-1">Most sessions first</option></select></span>
@@ -64,7 +64,7 @@ const VIEWS={
   tutors:{label:'Tutors',cols:['Tutor','School','Subjects','Status','Hours','Monthly activity','Actions'],
     row:t=>[t.name+'\n'+t.email,'Grade '+t.grade+'\n'+(t.school||''),list(t.subjects),t.paused?'paused':t.status,hrs(t.approved),
       activity(t.c),
-      t.status==='approved'?orient(t):'']},
+      t.status==='approved'?actions(t):'']},
   parents:{label:'Parents',cols:['Name','Email','Phone','Consent','Public sharing','Children'],
     row:p=>[p.name,p.email,p.phone||'none',p.consent?'complete':'not complete',p.public===true?'yes':p.public===false?'no':'not answered',list(p.children)]},
   students:{label:'Students',cols:['Name','Grade','Subjects','Parent','Parent email','Tutors','Sessions'],
@@ -81,18 +81,7 @@ function activity(c){
   if(c.excused.length)line('Excused: '+c.excused.join(', '));
   return box;
 }
-function orient(t){
-  const wrap=document.createElement('div'),l=document.createElement('label'),c=document.createElement('input');
-  c.type='checkbox';c.checked=t.oriented;l.append(c,' Orientation done');
-  c.addEventListener('change',async()=>{const r=await sb.rpc('admin_set_oriented',{p_tutor:t.id,p_done:c.checked});
-    if(r.error){$('out').textContent='That did not work.';c.checked=!c.checked;return;}t.oriented=c.checked;draw();});
-  const b=document.createElement('button');b.type='button';
-  b.textContent=t.orientation_excused?'Undo orientation excuse':'Excuse from orientation';
-  b.addEventListener('click',async()=>{if(!confirm(b.textContent+': '+t.name+'?'))return;
-    const r=await sb.rpc('admin_excuse_orientation',{p_tutor:t.id,p_excused:!t.orientation_excused});
-    if(r.error){$('out').textContent='That did not work.';return;}t.orientation_excused=!t.orientation_excused;draw();});
-  wrap.append(actions(t),l);if(!t.oriented)wrap.append(b);return wrap;
-}
+function el_(tag,text){const e=document.createElement(tag);if(text)e.textContent=text;return e;}
 function actions(t){
   const box=document.createElement('select');box.setAttribute('aria-label','Actions for '+t.name);
   const now=new Date(),mon=(n)=>new Date(now.getFullYear(),now.getMonth()+n,1).toLocaleString('en-US',{month:'short'});
@@ -142,9 +131,10 @@ function draw(){
       try{await navigator.clipboard.writeText(box.value);box.hidden=true;$('out').textContent='Copied '+e.length+' '+who+' emails. Paste them into BCC.';}
       catch(x){box.hidden=false;box.select();$('out').textContent='Press Ctrl+C (Cmd+C on Mac) to copy, then paste into BCC.';}}));
   const o=await sb.rpc('orientation_info');
-  if(o.data)['tutor','parent'].forEach(who=>{const line=document.createElement('span'),a=document.createElement('a');line.style.display='block';
-    line.textContent='Next '+who+' orientation: '+new Date(o.data[who].next).toLocaleString(undefined,{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'})+' ';
-    a.textContent='Open video link';a.href='https://meet.jit.si/'+o.data[who].room;a.target='_blank';a.rel='noopener noreferrer';line.appendChild(a);$('orient').appendChild(line);});
+  if(o.data)['tutor','parent'].forEach(who=>{const l=el_('label',who==='tutor'?'Tutor tutorial video (optional YouTube link)':'Parent tutorial video (optional YouTube link)'),i=el_('input'),btn=el_('button','Save video link');
+    i.type='url';i.id='v-'+who;l.htmlFor=i.id;i.value=o.data[who]||'';btn.type='button';
+    btn.addEventListener('click',async()=>{const r=await sb.rpc('admin_set_video',{p_who:who,p_url:i.value.trim()});$('out').textContent=r.error?'Could not save: '+r.error.message:'Saved.';});
+    $('orient').append(l,i,btn);});
   $('area').hidden=false;draw();
 })();
 </script>

@@ -48,7 +48,7 @@
       <div class="form" id="join" hidden>
         <h2>Join a class</h2>
         <p class="sub">You can choose classes for a child once Axion has approved them. One class per child each week. We recommend signing up only if you are sure your child can attend. If plans change, please leave the class at least 24 hours before it starts.</p>
-        <p id="porient" class="note"></p>
+        <div id="porient" class="note" hidden></div>
         <div id="open"></div>
       </div>
       <div id="list"></div>
@@ -140,6 +140,8 @@ async function tutorView(){
   past.forEach(x=>el(h,'p',when(x.starts_at)+' | '+x.subject+' | '+x.minutes+' minutes'));
   const total=past.filter(x=>x.status==='completed').reduce((n,x)=>n+x.minutes,0);
   el(h,'p','Volunteer time: '+(total/60).toFixed(1)+' hours.');
+  const months=new Map();past.filter(x=>x.status==='completed').forEach(x=>{const m=new Date(x.starts_at).toLocaleDateString('en-US',{month:'long',year:'numeric',timeZone:'America/New_York'});months.set(m,(months.get(m)||0)+x.minutes);});
+  months.forEach((n,m)=>el(h,'p',m+': '+(n/60).toFixed(1)+' hours'));
   if(total)el(h,'p','Add each class to your school\'s volunteer hours platform. Use the date, subject and minutes listed above.');
 }
 const opened=new Set();
@@ -194,6 +196,16 @@ async function parentView(){
   [['Cancelled',gone],['Past classes',past]].forEach(([title,list])=>{if(!list.length)return;
     const det=el(h,'details');el(det,'summary',title+' ('+list.length+')');list.forEach(x=>item(det,x));});
 }
+// A short first-time tutorial, with the orientation video if an admin has added one.
+const STEPS={tutor:['Create a class: pick a subject, grades, topic, date and time.','Check your classes page to see who joined and any homework notes.','Use the video link on the class. Sign in when Jitsi asks, and keep your camera on.','Keep contact through Axion. Never share your phone number or social media.','If something worries you about a child\'s safety, tell an Axion admin right away.','After teaching, report your minutes.'],
+  parent:['Add your child and wait for Axion to approve them.','Pick a class and click Join. Your child can take one class a week.','Use the video link on your classes page. Keep your child\'s camera on if you can.','Can\'t make it? Leave the class at least 24 hours before.','Questions or concerns? Use the Contact page.']};
+function tutorial(box,who,url,done){
+  el(box,'h3',who==='tutor'?'Quick tutorial':'New here? Quick tutorial');
+  const ol=el(box,'ol');STEPS[who].forEach(t=>el(ol,'li',t));
+  if(url){const a=el(el(box,'p'),'a','Watch the short video');a.href=url;a.target='_blank';a.rel='noopener noreferrer';}
+  button(box,'Got it',async()=>{if(await done())box.hidden=true;});
+  box.hidden=false;
+}
 async function render(){await (role==='tutor'?tutorView():parentView());}
 $('csubj').addEventListener('change',topics);$('band').addEventListener('change',topics);$('day').addEventListener('change',times);
 $('max').addEventListener('change',async()=>{const r=await sb.rpc('my_session_limit',{p_new:Number($('max').value)});$('out').textContent=r.error?'Could not save that.':'Saved.';if(!r.error)await render();});
@@ -217,12 +229,12 @@ $('sf').addEventListener('submit',async(e)=>{
     const [tp,max]=await Promise.all([sb.rpc('class_topics'),sb.rpc('my_session_limit')]);
     TOPICS=tp.data||{};if(max.data)$('max').value=max.data;$('avail').hidden=false;
   }else $('join').hidden=false;
-  const o=await sb.rpc('orientation_info');
-  if(o.data&&!(role==='tutor'&&o.data.done)){
-    const box=$(role==='tutor'?'orient':'porient');
-    el(box,'span',(role==='tutor'?'Before creating classes, join tutor orientation on ':'New here? Join our parent orientation on ')+when(o.data.next)+'. ');
-    const a=el(box,'a','Orientation video link');a.href=AXION_CONFIG.video+o.data.room;a.target='_blank';a.rel='noopener noreferrer';
-    if(role==='tutor'){box.hidden=false;$('sf').hidden=true;}
+  const o=await sb.rpc('orientation_info'),url=o.data&&o.data.url;
+  if(role==='tutor'){
+    if(o.data&&!o.data.done)tutorial($('orient'),'tutor',url,async()=>!(await sb.rpc('finish_tutorial')).error);
+  }else{
+    let seen=false;try{seen=localStorage.getItem('axion-tutorial')==='1';}catch(e){}
+    if(!seen)tutorial($('porient'),'parent',url,async()=>{try{localStorage.setItem('axion-tutorial','1');}catch(e){}return true;});
   }
   await render();
 })();
