@@ -8,7 +8,7 @@
   <link rel="icon" type="image/png" href="favicon.png">
   <link rel="stylesheet" href="styles.css?v=3">
   <link rel="stylesheet" href="forms.css?v=3">
-  <style>#open p{display:grid;grid-template-columns:1fr auto;gap:1rem;align-items:center;margin:0;padding:.6rem 1rem;border-bottom:1px solid var(--line)}#open p:last-child{border-bottom:0}#open p button{margin:0;width:6rem}#open details details{margin:.6rem}#open .hw{padding:.6rem 1rem}#open .hw p{display:block;border:0;padding:0}#open h3{margin:0;padding:.8rem 1rem .2rem}#avail h2~h2{margin-top:2.5rem}#sf+#out{margin-top:1rem}</style>
+  <style>#open p{display:grid;grid-template-columns:1fr auto;gap:1rem;align-items:center;margin:0;padding:.6rem 1rem;border-bottom:1px solid var(--line)}#open p:last-child{border-bottom:0}#open p button{margin:0;width:6rem}#open details details{margin:.6rem}.rules h3{margin:1.2rem 1rem .3rem;font-size:1.05rem}.rules p,.rules ul{margin:.3rem 1rem}.rules p{padding:0}.rules table{margin:.5rem 1rem;border-collapse:collapse}.rules th,.rules td{border:1px solid var(--line);padding:.3rem .8rem;text-align:left}.rules>:last-child{margin-bottom:1rem}#open .hw{padding:.6rem 1rem}#open .hw p{display:block;border:0;padding:0}#open h3{margin:0;padding:.8rem 1rem .2rem}#avail h2~h2{margin-top:2.5rem}#sf+#out{margin-top:1rem}</style>
   <style>#list{margin-top:2.5rem}#list .item{border:1px solid var(--line);border-radius:.5rem;padding:.8rem 1rem;margin:.75rem 0}#list .item p{margin:.25rem 0}#list details{margin-top:1rem}#list details .item{margin:.75rem 1rem}</style>
 </head>
 <body>
@@ -26,16 +26,27 @@
       <div class="form" id="avail" hidden>
         <h2>Create a class</h2>
         <p class="sub">Each class is 60 minutes for up to 3 students.</p>
-        <details><summary>Class rules</summary>
-          <p><strong>Your monthly commitment:</strong> teach 2 classes, or offer classes on at least 2 different days from the 1st to the 15th and 2 from the 16th on.</p>
-          <ul><li>You can only teach subjects you are approved for.</li>
-          <li>Start times are 4 to 7 PM on weekdays and 9 AM to 7 PM on weekends, Eastern time.</li>
-          <li>Create classes at least 3 days ahead and no more than 10 weeks ahead.</li>
-          <li>You can offer up to 2 classes a day, and they cannot overlap.</li>
-          <li>So that classes are spread out, the same topic and grades can have 2 open classes a week (all tutors together), on different days. No more than 2 open classes for the same grades can run at the same time.</li>
-          <li>Choose the most classes you want to teach each month, from 2 to 6. Students can fill half of that (rounded up) in each half of the month. If you need to finish early one month, ask us through the <a href="contact.html">Contact page</a>.</li>
-          <li>If nobody has joined 24 hours before a class, it is cancelled.</li>
-          <li>Keep your camera on. After teaching, report your minutes so we can approve your volunteer hours.</li></ul></details>
+        <details class="rules"><summary>Class rules</summary>
+          <h3>Each month, do one of these</h3>
+          <ul><li>Teach 2 classes, <strong>or</strong></li>
+          <li>Offer classes on 2 different days from the 1st to the 15th, and 2 more days from the 16th on.</li></ul>
+          <h3>When you can hold a class</h3>
+          <ul><li>Weekdays: start between 4 and 7 PM. Weekends: between 9 AM and 7 PM. All Eastern time.</li>
+          <li>Book 3 days to 10 weeks ahead.</li>
+          <li>Up to 2 classes a day, not at overlapping times.</li>
+          <li>Only subjects you are approved for.</li></ul>
+          <h3>If a class is not accepted</h3>
+          <p>You will see a message asking you to pick something else. This happens when other tutors have already covered it:</p>
+          <ul><li>That topic and grade level already has 2 open classes that week, or 1 on that day.</li>
+          <li>That grade level already has 2 open classes at that time.</li></ul>
+          <h3>How many classes you will teach</h3>
+          <p>Pick your monthly maximum below (2 to 6). It is split between the two halves of the month:</p>
+          <table><tr><th>Your maximum</th><th>Most in each half</th></tr><tr><td>2</td><td>1</td></tr><tr><td>3 or 4</td><td>2</td></tr><tr><td>5 or 6</td><td>3</td></tr></table>
+          <p>You never teach more than your maximum in a month. Once a half is full, parents can no longer see your other empty classes in that half. Need to teach them all early one month? <a href="contact.html">Ask us</a>.</p>
+          <h3>Before and after class</h3>
+          <ul><li>If nobody joins by 24 hours before, the class is cancelled and you do not need to attend.</li>
+          <li>Keep your camera on.</li>
+          <li>Afterward, report your minutes so we can approve your volunteer hours.</li></ul></details>
         <label for="max">Most classes I want to teach each month</label><select id="max"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select>
         <form id="sf"><label for="csubj">Subject</label><select id="csubj" required></select>
           <label for="band">Grades</label><select id="band"><option value="2-3">Grades 2-3</option><option value="4">Grade 4</option><option value="5-6">Grades 5-6</option></select>
