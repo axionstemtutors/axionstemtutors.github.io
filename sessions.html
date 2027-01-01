@@ -33,6 +33,7 @@
           <p><strong>Some choices may not be accepted.</strong> If other tutors already cover that topic or time, you'll see a message asking you to pick another. Once you reach your maximum, parents no longer see your other empty classes that month.</p>
           <p>If nobody joins 24 hours before a class, it's cancelled. Keep your camera on, and report your minutes afterward.</p></details>
         <label for="max">Most classes I want to teach each month</label><select id="max"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select>
+        <div id="orient" class="note" hidden></div>
         <form id="sf"><label for="csubj">Subject</label><select id="csubj" required></select>
           <label for="band">Grades</label><select id="band"><option value="2-3">Grades 2-3</option><option value="4">Grade 4</option><option value="5-6">Grades 5-6</option></select>
           <label for="topic">Topic</label><select id="topic" required></select>
@@ -47,6 +48,7 @@
       <div class="form" id="join" hidden>
         <h2>Join a class</h2>
         <p class="sub">You can choose classes for a child once Axion has approved them. One class per child each week. We recommend signing up only if you are sure your child can attend. If plans change, please leave the class at least 24 hours before it starts.</p>
+        <p id="porient" class="note"></p>
         <div id="open"></div>
       </div>
       <div id="list"></div>
@@ -215,6 +217,13 @@ $('sf').addEventListener('submit',async(e)=>{
     const [tp,max]=await Promise.all([sb.rpc('class_topics'),sb.rpc('my_session_limit')]);
     TOPICS=tp.data||{};if(max.data)$('max').value=max.data;$('avail').hidden=false;
   }else $('join').hidden=false;
+  const o=await sb.rpc('orientation_info');
+  if(o.data&&!(role==='tutor'&&o.data.done)){
+    const box=$(role==='tutor'?'orient':'porient');
+    el(box,'span',(role==='tutor'?'Before creating classes, join tutor orientation on ':'New here? Join our parent orientation on ')+when(o.data.next)+'. ');
+    const a=el(box,'a','Orientation video link');a.href=AXION_CONFIG.video+o.data.room;a.target='_blank';a.rel='noopener noreferrer';
+    if(role==='tutor'){box.hidden=false;$('sf').hidden=true;}
+  }
   await render();
 })();
 </script>

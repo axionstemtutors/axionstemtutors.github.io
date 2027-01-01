@@ -39,6 +39,7 @@
       <div id="area" hidden>
         <div class="tabs" id="tabs"></div>
         <p><button type="button" id="copyt">Copy all tutor emails</button> <button type="button" id="copyp">Copy all parent emails</button></p>
+        <p id="orient" class="note"></p>
         <textarea id="emails" rows="3" readonly hidden aria-label="Email addresses"></textarea>
         <label for="find">Search</label> <input type="search" id="find">
         <span id="sortbox" hidden><label for="sort">Sort</label> <select id="sort"><option value="1">Fewest sessions first</option><option value="-1">Most sessions first</option></select></span>
@@ -63,7 +64,7 @@ const VIEWS={
   tutors:{label:'Tutors',cols:['Tutor','School','Subjects','Status','Hours','Monthly activity','Actions'],
     row:t=>[t.name+'\n'+t.email,'Grade '+t.grade+'\n'+(t.school||''),list(t.subjects),t.paused?'paused':t.status,hrs(t.approved),
       activity(t.c),
-      t.status==='approved'?actions(t):'']},
+      t.status==='approved'?orient(t):'']},
   parents:{label:'Parents',cols:['Name','Email','Phone','Consent','Public sharing','Children'],
     row:p=>[p.name,p.email,p.phone||'none',p.consent?'complete':'not complete',p.public===true?'yes':p.public===false?'no':'not answered',list(p.children)]},
   students:{label:'Students',cols:['Name','Grade','Subjects','Parent','Parent email','Tutors','Sessions'],
@@ -79,6 +80,13 @@ function activity(c){
   if(c.counted)line('Met '+c.met+' of '+c.counted+' past months'+(c.misses>=2?' - PAUSE suggested':c.misses===1?' - send reminder':''));
   if(c.excused.length)line('Excused: '+c.excused.join(', '));
   return box;
+}
+function orient(t){
+  const wrap=document.createElement('div'),l=document.createElement('label'),c=document.createElement('input');
+  c.type='checkbox';c.checked=t.oriented;l.append(c,' Orientation done');
+  c.addEventListener('change',async()=>{const r=await sb.rpc('admin_set_oriented',{p_tutor:t.id,p_done:c.checked});
+    if(r.error){$('out').textContent='That did not work.';c.checked=!c.checked;return;}t.oriented=c.checked;});
+  wrap.append(actions(t),l);return wrap;
 }
 function actions(t){
   const box=document.createElement('select');box.setAttribute('aria-label','Actions for '+t.name);
@@ -128,6 +136,10 @@ function draw(){
       box.value=e.join(', ');
       try{await navigator.clipboard.writeText(box.value);box.hidden=true;$('out').textContent='Copied '+e.length+' '+who+' emails. Paste them into BCC.';}
       catch(x){box.hidden=false;box.select();$('out').textContent='Press Ctrl+C (Cmd+C on Mac) to copy, then paste into BCC.';}}));
+  const o=await sb.rpc('orientation_info');
+  if(o.data)['tutor','parent'].forEach(who=>{const line=document.createElement('span'),a=document.createElement('a');line.style.display='block';
+    line.textContent='Next '+who+' orientation: '+new Date(o.data[who].next).toLocaleString(undefined,{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'})+' ';
+    a.textContent='Open video link';a.href='https://meet.jit.si/'+o.data[who].room;a.target='_blank';a.rel='noopener noreferrer';line.appendChild(a);$('orient').appendChild(line);});
   $('area').hidden=false;draw();
 })();
 </script>
