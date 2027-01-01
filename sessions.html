@@ -219,9 +219,16 @@ $('sf').addEventListener('submit',async(e)=>{
     const [tp,max]=await Promise.all([sb.rpc('class_topics'),sb.rpc('my_session_limit')]);
     TOPICS=tp.data||{};if(max.data)$('max').value=max.data;$('avail').hidden=false;
   }else $('join').hidden=false;
-  // Video on how to use the video call, once an admin has added the link.
-  const o=await sb.rpc('orientation_info');
-  if(o.data&&o.data.url){const box=$(role==='tutor'?'orient':'porient');const a=el(box,'a','Watch: how to use the video call');a.href=o.data.url;a.target='_blank';a.rel='noopener noreferrer';box.hidden=false;}
+  // How to use the website. Open on the first visit; stays folded once closed.
+  const o=await sb.rpc('orientation_info'),box=$(role==='tutor'?'orient':'porient'),det=el(box,'details');
+  el(det,'summary',role==='tutor'?'How to create a class':'How to join a class');
+  const ol=el(det,'ol');
+  (role==='tutor'?['Choose the most classes you want to teach each month.','Under "Create a class", pick the subject, grades, topic, date and start time, then press "Create class".','Your classes are listed under "Your classes", with who joined and any homework notes. You can remove or cancel a class there.','After a class, press "Report my minutes" so your hours are counted.']
+   :['Add your child on the Children page (link on your account page).','Wait for Axion to approve your child. You will then see classes below.','Under "Join a class", press "Join". For homework help, describe what your child needs.','Joined classes appear under "Your classes", with the video link.','Can\'t make it? Press "Leave class" at least 24 hours before.']).forEach(t=>el(ol,'li',t));
+  if(role==='tutor'&&o.data&&o.data.url){const a=el(el(det,'p'),'a','Watch: how to use Jitsi');a.href=o.data.url;a.target='_blank';a.rel='noopener noreferrer';}
+  try{det.open=localStorage.getItem('axion-howto')!=='closed';}catch(e){det.open=true;}
+  det.addEventListener('toggle',()=>{try{if(!det.open)localStorage.setItem('axion-howto','closed');}catch(e){}});
+  box.hidden=false;
   await render();
 })();
 </script>
