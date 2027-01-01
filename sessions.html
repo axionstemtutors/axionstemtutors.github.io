@@ -196,16 +196,6 @@ async function parentView(){
   [['Cancelled',gone],['Past classes',past]].forEach(([title,list])=>{if(!list.length)return;
     const det=el(h,'details');el(det,'summary',title+' ('+list.length+')');list.forEach(x=>item(det,x));});
 }
-// A short first-time tutorial, with the orientation video if an admin has added one.
-const STEPS={tutor:['Create a class: pick a subject, grades, topic, date and time.','Check your classes page to see who joined and any homework notes.','Use the video link on the class. Sign in when Jitsi asks, and keep your camera on.','Keep contact through Axion. Never share your phone number or social media.','If something worries you about a child\'s safety, tell an Axion admin right away.','After teaching, report your minutes.'],
-  parent:['Add your child and wait for Axion to approve them.','Pick a class and click Join. Your child can take one class a week.','Use the video link on your classes page. Keep your child\'s camera on if you can.','Can\'t make it? Leave the class at least 24 hours before.','Questions or concerns? Use the Contact page.']};
-function tutorial(box,who,url,done){
-  el(box,'h3',who==='tutor'?'Quick tutorial':'New here? Quick tutorial');
-  const ol=el(box,'ol');STEPS[who].forEach(t=>el(ol,'li',t));
-  if(url){const a=el(el(box,'p'),'a','Watch the short video');a.href=url;a.target='_blank';a.rel='noopener noreferrer';}
-  button(box,'Got it',async()=>{if(await done())box.hidden=true;});
-  box.hidden=false;
-}
 async function render(){await (role==='tutor'?tutorView():parentView());}
 $('csubj').addEventListener('change',topics);$('band').addEventListener('change',topics);$('day').addEventListener('change',times);
 $('max').addEventListener('change',async()=>{const r=await sb.rpc('my_session_limit',{p_new:Number($('max').value)});$('out').textContent=r.error?'Could not save that.':'Saved.';if(!r.error)await render();});
@@ -229,13 +219,9 @@ $('sf').addEventListener('submit',async(e)=>{
     const [tp,max]=await Promise.all([sb.rpc('class_topics'),sb.rpc('my_session_limit')]);
     TOPICS=tp.data||{};if(max.data)$('max').value=max.data;$('avail').hidden=false;
   }else $('join').hidden=false;
-  const o=await sb.rpc('orientation_info'),url=o.data&&o.data.url;
-  if(role==='tutor'){
-    if(o.data&&!o.data.done)tutorial($('orient'),'tutor',url,async()=>!(await sb.rpc('finish_tutorial')).error);
-  }else{
-    let seen=false;try{seen=localStorage.getItem('axion-tutorial')==='1';}catch(e){}
-    if(!seen)tutorial($('porient'),'parent',url,async()=>{try{localStorage.setItem('axion-tutorial','1');}catch(e){}return true;});
-  }
+  // Video on how to use the video call, once an admin has added the link.
+  const o=await sb.rpc('orientation_info');
+  if(o.data&&o.data.url){const box=$(role==='tutor'?'orient':'porient');const a=el(box,'a','Watch: how to use the video call');a.href=o.data.url;a.target='_blank';a.rel='noopener noreferrer';box.hidden=false;}
   await render();
 })();
 </script>

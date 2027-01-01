@@ -131,7 +131,7 @@ function draw(){
       try{await navigator.clipboard.writeText(box.value);box.hidden=true;$('out').textContent='Copied '+e.length+' '+who+' emails. Paste them into BCC.';}
       catch(x){box.hidden=false;box.select();$('out').textContent='Press Ctrl+C (Cmd+C on Mac) to copy, then paste into BCC.';}}));
   const o=await sb.rpc('orientation_info');
-  if(o.data)['tutor','parent'].forEach(who=>{const l=el_('label',who==='tutor'?'Tutor tutorial video (optional YouTube link)':'Parent tutorial video (optional YouTube link)'),i=el_('input'),btn=el_('button','Save video link');
+  if(o.data)['tutor','parent'].forEach(who=>{const l=el_('label',who==='tutor'?'Video call tutorial for tutors (YouTube link)':'Video call tutorial for parents (YouTube link)'),i=el_('input'),btn=el_('button','Save video link');
     i.type='url';i.id='v-'+who;l.htmlFor=i.id;i.value=o.data[who]||'';btn.type='button';
     btn.addEventListener('click',async()=>{const r=await sb.rpc('admin_set_video',{p_who:who,p_url:i.value.trim()});$('out').textContent=r.error?'Could not save: '+r.error.message:'Saved.';});
     $('orient').append(l,i,btn);});
