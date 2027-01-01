@@ -56,7 +56,7 @@ $('cf').addEventListener('submit',async(e)=>{
   const b=$('cf').querySelector('button');b.disabled=true;$('out').textContent='Sending...';
   const r=await sb.from('contact_messages').insert({name:$('name').value,email:$('email').value.trim(),topic:$('topic').value,message:$('msgtext').value});
   b.disabled=false;
-  if(r.error){$('out').textContent='Could not send your message. Please email axionstemtutors@gmail.com.';return;}
+  if(r.error){$('out').textContent=/Too many/.test(r.error.message)?'You have reached the limit of 3 messages a day. For anything urgent, email axionstemtutors@gmail.com.':'Could not send your message. Please email axionstemtutors@gmail.com.';return;}
   $('cf').reset();$('out').textContent='Message sent. We will reply by email.';
 });
 </script>
