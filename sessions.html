@@ -135,10 +135,10 @@ async function tutorView(){
   });
   const seen=new Set(),past=(r.data||[]).filter(x=>['reported','completed'].includes(x.status)&&!seen.has(x.starts_at)&&seen.add(x.starts_at));
   const h=$('list');h.textContent='';
-  past.forEach(x=>el(h,'p',when(x.starts_at)+' | '+x.subject+' | '+(x.status==='reported'?'hours waiting for approval':'approved')+' ('+x.minutes+' minutes)'));
+  past.forEach(x=>el(h,'p',when(x.starts_at)+' | '+x.subject+' | '+x.minutes+' minutes'));
   const total=past.filter(x=>x.status==='completed').reduce((n,x)=>n+x.minutes,0);
-  el(h,'p','Approved volunteer time: '+(total/60).toFixed(1)+' hours.');
-  if(total)el(h,'p','Add each approved class to your school\'s volunteer hours platform. Use the date, subject and minutes listed above.');
+  el(h,'p','Volunteer time: '+(total/60).toFixed(1)+' hours.');
+  if(total)el(h,'p','Add each class to your school\'s volunteer hours platform. Use the date, subject and minutes listed above.');
 }
 const opened=new Set();
 async function parentView(){

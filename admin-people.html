@@ -59,7 +59,7 @@ const hrs=(m)=>(m/60).toFixed(1);
 const list=(a)=>(a||[]).join(', ')||'none';
 const VIEWS={
   tutors:{label:'Tutors',cols:['Tutor','School','Subjects','Status','Hours','Monthly activity','Actions'],
-    row:t=>[t.name+'\n'+t.email,'Grade '+t.grade+'\n'+(t.school||''),list(t.subjects),t.paused?'paused':t.status,hrs(t.approved)+' approved\n'+hrs(t.waiting)+' waiting',
+    row:t=>[t.name+'\n'+t.email,'Grade '+t.grade+'\n'+(t.school||''),list(t.subjects),t.paused?'paused':t.status,hrs(t.approved),
       activity(t.c),
       t.status==='approved'?actions(t):'']},
   parents:{label:'Parents',cols:['Name','Email','Phone','Consent','Public sharing','Children'],

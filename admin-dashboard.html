@@ -61,7 +61,6 @@ async function load(){
   todo('Tutors with no students this month: '+((pr.data&&pr.data.idle)||[]).length,'admin-matching.html');
   if(x.emails_waiting)todo(x.emails_waiting+' emails waiting to send: check the email script','#todo');
   todo(x.applications+' tutor applications waiting','admin-tutors.html');
-  todo(x.hours+' session reports waiting for approval','admin-matching.html');
   const li=el($('todo'),'li');
   if(!x.behind.length)el(li,'span','0 tutors behind');
   else{const det=el(li,'details');el(det,'summary',x.behind.length+(x.behind.length===1?' tutor behind':' tutors behind'));
