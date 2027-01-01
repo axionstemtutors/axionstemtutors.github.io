@@ -27,7 +27,7 @@
         <h2>Create a class</h2>
         <p class="sub">Each class is 60 minutes for up to 3 students.</p>
         <details><summary>Class rules</summary>
-          <p><strong>Your monthly commitment:</strong> teach 2 classes, or offer classes on at least 2 different days from the 1st to the 15th and 2 from the 16th on. Your certificate unlocks when you meet this in most months.</p>
+          <p><strong>Your monthly commitment:</strong> teach 2 classes, or offer classes on at least 2 different days from the 1st to the 15th and 2 from the 16th on.</p>
           <ul><li>You can only teach subjects you are approved for.</li>
           <li>Start times are 4 to 7 PM on weekdays and 9 AM to 7 PM on weekends, Eastern time.</li>
           <li>Create classes at least 3 days ahead and no more than 10 weeks ahead.</li>
@@ -142,7 +142,7 @@ async function tutorView(){
   past.forEach(x=>el(h,'p',when(x.starts_at)+' | '+x.subject+' | '+(x.status==='reported'?'hours waiting for approval':'approved')+' ('+x.minutes+' minutes)'));
   const total=past.filter(x=>x.status==='completed').reduce((n,x)=>n+x.minutes,0);
   el(h,'p','Approved volunteer time: '+(total/60).toFixed(1)+' hours.');
-  if(total){const l=el(el(h,'p'),'a','Get your volunteer certificate');l.href='certificate.html';}
+  if(total)el(h,'p','Add each approved class to your school\'s volunteer hours platform. Use the date, subject and minutes listed above.');
 }
 const opened=new Set();
 async function parentView(){
