@@ -1,6 +1,6 @@
 :root{
-  --bg:#141a33; --surface:#1e2647; --navy:#273154; --text:#eef1fa; --muted:#b6bfdb;
-  --line:#3b4772; --grid:#1b2342;
+  --bg:#0a1540; --surface:#122052; --navy:#1a2a63; --text:#eef1fa; --muted:#b6bfdb;
+  --line:#2e3f7c; --grid:#101c4a;
   --math:#ef937e; --science:#6cc4cf; --cs:#f5a95a; --link:#7fd0da;
   --font:"Avenir Next","Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;
   color-scheme:dark;
