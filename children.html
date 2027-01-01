@@ -83,7 +83,7 @@
 <script>
 const sb=supabase.createClient(AXION_CONFIG.url,AXION_CONFIG.key);
 const $=(id)=>document.getElementById(id);
-let uid=null,ready=false,kids=[],editing=null;
+let uid=null,ready=false,kids=[],editing=null,pending=new Set();
 const MAX=5;
 
 function subjBoxes(){return Array.from(document.querySelectorAll('input[name=subj]'));}
@@ -101,6 +101,9 @@ function render(){
     const t=document.createElement('div');
     t.textContent=k.nickname+' '+(k.last_name||'')+' | Grade '+k.grade+' | '+k.subjects.join(', ');
     d.appendChild(t);
+    const st=document.createElement('p');st.className='note';
+    st.textContent=pending.has(k.id)?"Waiting for Axion's approval. You can choose classes once approved.":'Approved. You can choose classes on the Your classes page.';
+    d.appendChild(st);
     if(ready){
       const e=document.createElement('button');e.type='button';e.textContent='Edit';
       e.addEventListener('click',()=>startEdit(k));d.appendChild(e);
@@ -132,6 +135,8 @@ async function removeKid(k){
 
 async function loadKids(){
   const r=await sb.from('children').select('id,nickname,last_name,grade,subjects').eq('parent_id',uid).order('created_at');
+  const w=await sb.rpc('my_pending_children');
+  pending=new Set((w.data||[]).map(x=>x.child_id));
   kids=r.data||[];render();
 }
 

@@ -46,7 +46,7 @@
       </div>
       <div class="form" id="join" hidden>
         <h2>Join a class</h2>
-        <p class="sub">One class per child each week. We recommend signing up only if you are sure your child can attend. If plans change, please leave the class at least 24 hours before it starts.</p>
+        <p class="sub">You can choose classes for a child once Axion has approved them. One class per child each week. We recommend signing up only if you are sure your child can attend. If plans change, please leave the class at least 24 hours before it starts.</p>
         <div id="open"></div>
       </div>
       <div id="list"></div>
@@ -142,10 +142,11 @@ async function tutorView(){
 }
 const opened=new Set();
 async function parentView(){
-  const [o,r]=await Promise.all([sb.rpc('open_classes'),sb.rpc('my_sessions')]);
+  const [o,r,w]=await Promise.all([sb.rpc('open_classes'),sb.rpc('my_sessions'),sb.rpc('my_pending_children')]);
   const box=$('open');box.textContent='';
   const kids={};(o.data||[]).forEach(k=>{(kids[k.child_id]=kids[k.child_id]||[]).push(k);});
-  if(o.error||!(o.data||[]).length)el(box,'p','No classes to join right now. A new child can join once Axion has approved them.');
+  if(o.error||!(o.data||[]).length)el(box,'p','No classes to join right now.');
+  (w.data||[]).forEach(x=>el(box,'p',x.child_name+" is waiting for Axion's approval. You can choose classes once approved."));
   Object.entries(kids).forEach(([id,list])=>{
     const det=el(box,'details');det.open=opened.has(id);det.addEventListener('toggle',()=>{det.open?opened.add(id):opened.delete(id);});
     el(det,'summary','Classes for '+list[0].child_name+' ('+list.length+')');
