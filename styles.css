@@ -51,7 +51,7 @@ h2{font-size:clamp(1.6rem,3.5vw,2.2rem);line-height:1.2;letter-spacing:-.01em;ma
 .steps p{margin:0;color:var(--muted)}
 
 .tutors .box{background:var(--navy);border:2px solid var(--line);border-left:10px solid var(--math);border-radius:.75rem;padding:2rem}
-.tutors p{max-width:40rem;margin:.4rem 0 0;color:var(--muted)}
+.tutors p:not(.cta){max-width:40rem;margin:.4rem 0 0;color:var(--muted)}
 
 footer.site{border-top:2px solid var(--line);background:var(--surface);padding:2rem 0;font-size:.95rem;color:var(--muted)}
 footer.site p{margin:.25rem 0}
@@ -121,3 +121,10 @@ a.subject:hover{transform:translateY(-3px);box-shadow:0 8px 20px rgba(0,0,0,.35)
 .area .topics div{border-top:8px solid var(--c)}
 .area .topics h4{color:var(--c)}
 .area .topics li::marker{color:var(--c)}
+
+/* Sign up / Log in buttons on the home page. */
+.cta{display:flex;flex-wrap:wrap;gap:.75rem;margin:1.25rem 0 0}
+.btn{display:inline-block;padding:.7rem 1.4rem;border-radius:.5rem;border:2px solid var(--cs);background:var(--cs);color:#141a33;font-weight:700;text-decoration:none}
+.btn.ghost{background:transparent;color:var(--text)}
+.btn:hover{filter:brightness(1.1)}
+.tutors .cta{margin-top:1.25rem}
