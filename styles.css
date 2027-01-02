@@ -88,7 +88,7 @@ nav a[aria-current="page"]{border-color:var(--cs)}
 .card .role{margin:0 0 .15rem;font-size:1.15rem;font-weight:800}
 .card .person{margin:0 0 .6rem;font-weight:600;color:var(--cs)}
 .card p.job{margin:0;color:var(--muted)}
-.topics+.prose{margin-top:3.5rem}
+.area+.area,.area+.prose{margin-top:3.5rem}
 .topics{display:grid;grid-template-columns:repeat(auto-fit,minmax(14rem,1fr));gap:1rem;margin-top:1rem}
 .topics div{background:var(--bg);border:2px solid var(--line);border-radius:.5rem;padding:1rem}
 .topics h4{margin:0 0 .4rem;font-size:1rem}
@@ -107,3 +107,17 @@ details p{margin:0;padding:.9rem 1.1rem;color:var(--muted)}
 .stat.math{border-top-color:var(--math)}
 .stat.science{border-top-color:var(--science)}
 .stat.cs{border-top-color:var(--cs)}
+
+/* Home subject cards are links to their section on the Subjects page. */
+a.subject{display:block;color:inherit;text-decoration:none;transition:transform .15s,box-shadow .15s}
+a.subject:hover{transform:translateY(-3px);box-shadow:0 8px 20px rgba(0,0,0,.35)}
+.subject .go{display:block;margin-top:.9rem;font-weight:700}
+.subject.math .go{color:var(--math)}.subject.science .go{color:var(--science)}.subject.cs .go{color:var(--cs)}
+/* Subjects page: one colour per subject, matching the home page. */
+.area{--c:var(--math);scroll-margin-top:1.5rem}
+.area.science{--c:var(--science)}
+.area.cs{--c:var(--cs)}
+.area h2{color:var(--c)}
+.area .topics div{border-top:8px solid var(--c)}
+.area .topics h4{color:var(--c)}
+.area .topics li::marker{color:var(--c)}
