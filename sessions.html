@@ -6,7 +6,7 @@
   <title>Your classes | Axion STEM Tutors</title>
   <meta name="robots" content="noindex">
   <link rel="icon" type="image/png" href="favicon.png">
-  <link rel="stylesheet" href="styles.css?v=4">
+  <link rel="stylesheet" href="styles.css?v=5">
   <link rel="stylesheet" href="forms.css?v=3">
   <style>#open p{display:grid;grid-template-columns:1fr auto;gap:1rem;align-items:center;margin:0;padding:.6rem 1rem;border-bottom:1px solid var(--line)}#open p:last-child{border-bottom:0}#open p button{margin:0;width:6rem}#open details details{margin:.6rem}.rules h3{margin:1.2rem 1rem .3rem;font-size:1.05rem}.rules p,.rules ul{margin:.3rem 1rem}.rules p{padding:0}.rules table{margin:.5rem 1rem;border-collapse:collapse}.rules th,.rules td{border:1px solid var(--line);padding:.3rem .8rem;text-align:left}.rules>:last-child{margin-bottom:1rem}#open .hw{padding:.6rem 1rem}#open .hw p{display:block;border:0;padding:0}#open h3{margin:0;padding:.8rem 1rem .2rem}#avail h2~h2{margin-top:2.5rem}#sf+#out{margin-top:1rem}</style>
   <style>#list{margin-top:2.5rem}#list .item{border:1px solid var(--line);border-radius:.5rem;padding:.8rem 1rem;margin:.75rem 0}#list .item p{margin:.25rem 0}#list details{margin-top:1rem}#list details .item{margin:.75rem 1rem}</style>
@@ -15,7 +15,7 @@
   <a class="skip" href="#main">Skip to main content</a>
   <header class="site">
     <div class="wrap">
-      <a class="brand" href="index.html"><img src="logo.png" alt="" width="48" height="48"><span>Axion STEM Tutors</span></a>
+      <a class="brand" href="index.html"><img src="logo.png?v=3" alt="" width="48" height="48"><span>Axion STEM Tutors</span></a>
       <nav aria-label="Main"><ul><li><a href="index.html">Home</a></li><li><a href="subjects.html">Subjects</a></li><li><a href="about.html">About</a></li><li><a href="events.html">Events</a></li><li><a href="contact.html">Contact</a></li><li><a href="signup.html">Sign up</a></li><li><a href="login.html">Log in</a></li></ul></nav>
     </div>
   </header>
@@ -31,7 +31,8 @@
           <p><strong>Each month,</strong> offer classes on at least 4 different days (or teach 2 classes). You can offer up to 3 classes in one week, so all 4 can't be in the same week. You teach the ones students join, up to your monthly maximum. We suggest offering a couple extra, since some may not fill:</p>
           <table><tr><th>Your maximum</th><th>Suggested offers</th></tr><tr><td>2</td><td>4</td></tr><tr><td>3</td><td>5</td></tr><tr><td>4</td><td>6</td></tr><tr><td>5</td><td>7</td></tr><tr><td>6</td><td>8</td></tr></table>
           <p><strong>Some choices may not be accepted.</strong> If other tutors already cover that topic or time, you'll see a message asking you to pick another. Once you reach your maximum, parents no longer see your other empty classes that month.</p>
-          <p>If nobody joins 24 hours before a class, it's cancelled. Keep your camera on, and report your minutes afterward.</p></details>
+          <p>If nobody joins 24 hours before a class, it's cancelled. Keep your camera on, and report your minutes afterward.</p>
+          <p><strong>Service hours:</strong> a month counts only if you taught at least 2 classes that month. With just 1, that month earns no hours.</p></details>
         <label for="max">Most classes I want to teach each month</label><select id="max"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select>
         <div id="orient" class="note" hidden></div>
         <form id="sf"><label for="csubj">Subject</label><select id="csubj" required></select>
@@ -59,12 +60,12 @@
     <div class="wrap">
       <p><strong>Axion STEM Tutors</strong> is a free tutoring service for grades 2-6.</p>
       <p>Children do not create accounts or enter information on this website.</p>
-      <ul class="foot-links"><li><a href="faq.html">FAQ</a></li><li><a href="leadership.html">Leadership</a></li><li><a href="impact.html">Impact</a></li><li><a href="support.html">Support us</a></li><li><a href="privacy.html">Privacy policy</a></li><li><a href="policies.html">Policies</a></li></ul>
+      <ul class="foot-links"><li><a href="faq.html">FAQ</a></li><li><a href="leadership.html">Leadership</a></li><li><a href="impact.html">Impact</a></li><li><a href="privacy.html">Privacy policy</a></li><li><a href="policies.html">Policies</a></li></ul>
     </div>
   </footer>
 <script src="vendor/supabase.js"></script>
 <script src="config.js"></script>
-<script src="tutor-fields.js?v=2"></script>
+<script src="tutor-fields.js?v=3"></script>
 <script>
 const sb=supabase.createClient(AXION_CONFIG.url,AXION_CONFIG.key);
 const $=(id)=>document.getElementById(id);
@@ -138,11 +139,12 @@ async function tutorView(){
   const seen=new Set(),past=(r.data||[]).filter(x=>['reported','completed'].includes(x.status)&&!seen.has(x.starts_at)&&seen.add(x.starts_at));
   const h=$('list');h.textContent='';
   past.forEach(x=>el(h,'p',when(x.starts_at)+' | '+x.subject+' | '+x.minutes+' minutes'));
-  const total=past.filter(x=>x.status==='completed').reduce((n,x)=>n+x.minutes,0);
-  el(h,'p','Volunteer time: '+(total/60).toFixed(1)+' hours.');
-  const months=new Map();past.filter(x=>x.status==='completed').forEach(x=>{const m=new Date(x.starts_at).toLocaleDateString('en-US',{month:'long',year:'numeric',timeZone:'America/New_York'});months.set(m,(months.get(m)||0)+x.minutes);});
-  months.forEach((n,m)=>el(h,'p',m+': '+(n/60).toFixed(1)+' hours'));
-  if(total)el(h,'p','Add each class to your school\'s volunteer hours platform. Use the date, subject and minutes listed above.');
+  // Service hours: a month (Eastern time) counts only with 2 or more taught classes.
+  const months=new Map();past.filter(x=>x.status==='completed').forEach(x=>{const m=new Date(x.starts_at).toLocaleDateString('en-US',{month:'long',year:'numeric',timeZone:'America/New_York'}),v=months.get(m)||{n:0,min:0};v.n++;v.min+=x.minutes;months.set(m,v);});
+  const total=[...months.values()].reduce((t,v)=>t+(v.n>=2?v.min:0),0);
+  el(h,'p','Service hours earned: '+(total/60).toFixed(1)+' hours.');
+  months.forEach((v,m)=>el(h,'p',m+': '+(v.n>=2?(v.min/60).toFixed(1)+' hours':'1 class taught. Teach 1 more that month for it to count.')));
+  if(total)el(h,'p','Add the classes from months that count to your school\'s volunteer hours platform. Use the date, subject and minutes listed above.');
 }
 const opened=new Set();
 async function parentView(){
@@ -220,12 +222,11 @@ $('sf').addEventListener('submit',async(e)=>{
     TOPICS=tp.data||{};if(max.data)$('max').value=max.data;$('avail').hidden=false;
   }else $('join').hidden=false;
   // How to use the website. Open on the first visit; stays folded once closed.
-  const o=await sb.rpc('orientation_info'),box=$(role==='tutor'?'orient':'porient'),det=el(box,'details');
+  const box=$(role==='tutor'?'orient':'porient'),det=el(box,'details');
   el(det,'summary',role==='tutor'?'How to create a class':'How to join a class');
   const ol=el(det,'ol');
-  (role==='tutor'?['Choose the most classes you want to teach each month.','Under "Create a class", pick the subject, grades, topic, date and start time, then press "Create class".','Your classes are listed under "Your classes", with who joined and any homework notes. You can remove or cancel a class there.','After a class, press "Report my minutes" so your hours are counted.']
+  (role==='tutor'?['Choose the most classes you want to teach each month.','Under "Create a class", pick the subject, grades, topic, date and start time, then press "Create class".','Your classes are listed under "Your classes", with who joined and any homework notes. You can remove or cancel a class there.','After a class, press "Report my minutes". Service hours count only for months where you taught at least 2 classes.']
    :['Add your child on the Children page (link on your account page).','Wait for Axion to approve your child. You will then see classes below.','Under "Join a class", press "Join". For homework help, describe what your child needs.','Joined classes appear under "Your classes", with the video link.','Can\'t make it? Press "Leave class" at least 24 hours before.']).forEach(t=>el(ol,'li',t));
-  if(role==='tutor'&&o.data&&o.data.url){const a=el(el(det,'p'),'a','Watch: how to use Jitsi');a.href=o.data.url;a.target='_blank';a.rel='noopener noreferrer';}
   try{det.open=localStorage.getItem('axion-howto')!=='closed';}catch(e){det.open=true;}
   det.addEventListener('toggle',()=>{try{if(!det.open)localStorage.setItem('axion-howto','closed');}catch(e){}});
   box.hidden=false;

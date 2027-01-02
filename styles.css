@@ -88,6 +88,7 @@ nav a[aria-current="page"]{border-color:var(--cs)}
 .card .role{margin:0 0 .15rem;font-size:1.15rem;font-weight:800}
 .card .person{margin:0 0 .6rem;font-weight:600;color:var(--cs)}
 .card p.job{margin:0;color:var(--muted)}
+.topics+.prose{margin-top:3.5rem}
 .topics{display:grid;grid-template-columns:repeat(auto-fit,minmax(14rem,1fr));gap:1rem;margin-top:1rem}
 .topics div{background:var(--bg);border:2px solid var(--line);border-radius:.5rem;padding:1rem}
 .topics h4{margin:0 0 .4rem;font-size:1rem}

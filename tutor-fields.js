@@ -4,7 +4,7 @@ const WHY_LABEL='What qualities would you bring to Axion that would help student
 const QUESTIONS={
  'Math':'A 3rd grader says 1/8 is bigger than 1/4 because 8 is bigger than 4. How would you help them see why that is not right?',
  'Science':'A 4th grader says plants get their food from the soil. How would you help them understand how plants really get food?',
- 'Computer science':'How would you explain what an algorithm is to a 3rd grader?'
+ 'Computer Science':'How would you explain what an algorithm is to a 3rd grader?'
 };
 const words=(t)=>(t.trim().match(/\S+/g)||[]).length;
 function counter(area,min){
@@ -25,7 +25,7 @@ const checked=(name)=>Array.from(document.querySelectorAll('input[name='+name+']
 function showQuestions(){
   const chosen=checked('subj');
   Array.from(document.getElementById('questions').children).forEach(d=>{d.hidden=!chosen.includes(d.dataset.subject);});
-  document.getElementById('langbox').hidden=!chosen.includes('Computer science');
+  document.getElementById('langbox').hidden=!chosen.includes('Computer Science');
 }
 // Returns {error} or {row}.
 function readApplication(){
@@ -43,7 +43,7 @@ function readApplication(){
     answers[k]=v;
   }
   if(!times)return {error:'Please tell us when you are free for an interview.'};
-  const cs=subjects.includes('Computer science');
+  const cs=subjects.includes('Computer Science');
   return {row:{high_school:school,school_city:city,school_state:state,subjects,why,answers,interview_times:times,
     languages:cs?checked('lang'):[],other_languages:cs?val('otherlang'):''}};
 }

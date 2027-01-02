@@ -6,7 +6,7 @@
   <title>Admin: people | Axion STEM Tutors</title>
   <meta name="robots" content="noindex">
   <link rel="icon" type="image/png" href="favicon.png">
-  <link rel="stylesheet" href="styles.css?v=4">
+  <link rel="stylesheet" href="styles.css?v=5">
   <link rel="stylesheet" href="forms.css?v=3">
   <style>
     #main .wrap{max-width:min(1300px,100%)}
@@ -25,7 +25,7 @@
   <a class="skip" href="#main">Skip to main content</a>
   <header class="site">
     <div class="wrap">
-      <a class="brand" href="index.html"><img src="logo.png" alt="" width="48" height="48"><span>Axion STEM Tutors</span></a>
+      <a class="brand" href="index.html"><img src="logo.png?v=3" alt="" width="48" height="48"><span>Axion STEM Tutors</span></a>
       <nav aria-label="Main"><ul><li><a href="index.html">Home</a></li><li><a href="subjects.html">Subjects</a></li><li><a href="about.html">About</a></li><li><a href="events.html">Events</a></li><li><a href="contact.html">Contact</a></li><li><a href="signup.html">Sign up</a></li><li><a href="login.html">Log in</a></li></ul></nav>
     </div>
   </header>
@@ -39,7 +39,6 @@
       <div id="area" hidden>
         <div class="tabs" id="tabs"></div>
         <p><button type="button" id="copyt">Copy all tutor emails</button> <button type="button" id="copyp">Copy all parent emails</button></p>
-        <div id="orient" class="form"></div>
         <textarea id="emails" rows="3" readonly hidden aria-label="Email addresses"></textarea>
         <label for="find">Search</label> <input type="search" id="find">
         <span id="sortbox" hidden><label for="sort">Sort</label> <select id="sort"><option value="1">Fewest sessions first</option><option value="-1">Most sessions first</option></select></span>
@@ -81,7 +80,6 @@ function activity(c){
   if(c.excused.length)line('Excused: '+c.excused.join(', '));
   return box;
 }
-function el_(tag,text){const e=document.createElement(tag);if(text)e.textContent=text;return e;}
 function actions(t){
   const box=document.createElement('select');box.setAttribute('aria-label','Actions for '+t.name);
   const now=new Date(),mon=(n)=>new Date(now.getFullYear(),now.getMonth()+n,1).toLocaleString('en-US',{month:'short'});
@@ -130,11 +128,6 @@ function draw(){
       box.value=e.join(', ');
       try{await navigator.clipboard.writeText(box.value);box.hidden=true;$('out').textContent='Copied '+e.length+' '+who+' emails. Paste them into BCC.';}
       catch(x){box.hidden=false;box.select();$('out').textContent='Press Ctrl+C (Cmd+C on Mac) to copy, then paste into BCC.';}}));
-  const o=await sb.rpc('orientation_info');
-  if(o.data)['tutor'].forEach(who=>{const l=el_('label','Jitsi tutorial video for tutors (YouTube link)'),i=el_('input'),btn=el_('button','Save video link');
-    i.type='url';i.id='v-'+who;l.htmlFor=i.id;i.value=o.data[who]||'';btn.type='button';
-    btn.addEventListener('click',async()=>{const r=await sb.rpc('admin_set_video',{p_who:who,p_url:i.value.trim()});$('out').textContent=r.error?'Could not save: '+r.error.message:'Saved.';});
-    $('orient').append(l,i,btn);});
   $('area').hidden=false;draw();
 })();
 </script>

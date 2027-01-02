@@ -6,10 +6,13 @@
   <title>Admin: tutors | Axion STEM Tutors</title>
   <meta name="robots" content="noindex">
   <link rel="icon" type="image/png" href="favicon.png">
-  <link rel="stylesheet" href="styles.css?v=4">
+  <link rel="stylesheet" href="styles.css?v=5">
   <link rel="stylesheet" href="forms.css?v=3">
   <style>
-    .card{border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:1rem;margin:1rem 0}
+    .card{border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:.55rem .9rem;margin:.5rem 0}
+    .card>summary{cursor:pointer;font-weight:700}
+    .card>summary span{font-weight:400}
+    #find{width:100%;box-sizing:border-box}
     .card p{margin:.3rem 0}
     .card button{margin:.4rem .4rem 0 0;padding:.4rem .8rem;font-size:.9rem}
     .card textarea,.card input[type=text]{width:100%;box-sizing:border-box}
@@ -21,7 +24,7 @@
   <a class="skip" href="#main">Skip to main content</a>
   <header class="site">
     <div class="wrap">
-      <a class="brand" href="index.html"><img src="logo.png" alt="" width="48" height="48"><span>Axion STEM Tutors</span></a>
+      <a class="brand" href="index.html"><img src="logo.png?v=3" alt="" width="48" height="48"><span>Axion STEM Tutors</span></a>
       <nav aria-label="Main"><ul><li><a href="index.html">Home</a></li><li><a href="subjects.html">Subjects</a></li><li><a href="about.html">About</a></li><li><a href="events.html">Events</a></li><li><a href="contact.html">Contact</a></li><li><a href="signup.html">Sign up</a></li><li><a href="login.html">Log in</a></li></ul></nav>
     </div>
   </header>
@@ -36,6 +39,7 @@
         <p id="info"></p>
         <p class="note">How it works: (1) read the application, (2) hold the interview, (3) tick the box and approve.</p>
         <div class="msg" id="out" role="status" aria-live="polite"></div>
+        <label for="find">Search tutors</label><input type="search" id="find" placeholder="Name, email or subject">
         <div id="cards"></div>
       </div>
     </div></section>
@@ -58,6 +62,10 @@ async function setStatus(id,status,confirmed,note){
   await render();
 }
 
+const openCards=new Set();
+function filter(){const q=$('find').value.trim().toLowerCase();for(const c of $('cards').children)c.hidden=!c.dataset.find.includes(q);}
+$('find').addEventListener('input',filter);
+
 async function render(){
   const [tp,pr,ap,pe]=await Promise.all([
     sb.from('tutor_profiles').select('id,grade,subjects,status,approved_at,admin_note,created_at'),
@@ -74,10 +82,12 @@ async function render(){
   const cards=$('cards');cards.textContent='';
   list.forEach(t=>{
     const name=names[t.id]||'(no name)';
-    const card=document.createElement('div');card.className='card';
-    const h=document.createElement('h3');h.textContent=name+' ('+t.id.slice(0,8)+')';
-    const pill=document.createElement('span');pill.className='pill';pill.textContent=t.status;h.appendChild(pill);card.appendChild(h);
-    line(card,'Grade '+t.grade+' | '+(t.subjects||[]).join(', '));
+    const card=document.createElement('details');card.className='card';
+    card.dataset.find=(name+' '+(emails[t.id]||'')+' '+(t.subjects||[]).join(' ')+' '+t.status).toLowerCase();
+    card.open=openCards.has(t.id);card.addEventListener('toggle',()=>{card.open?openCards.add(t.id):openCards.delete(t.id);});
+    const h=document.createElement('summary');h.textContent=name;
+    const pill=document.createElement('span');pill.className='pill';pill.textContent=t.status;h.appendChild(pill);const sub=document.createElement('span');sub.textContent=' '+(t.subjects||[]).join(', ');h.appendChild(sub);card.appendChild(h);
+    line(card,'Grade '+t.grade+' | ID '+t.id.slice(0,8));
     if(emails[t.id]){const e=document.createElement('p'),a=document.createElement('a');a.href='mailto:'+encodeURIComponent(emails[t.id]);a.textContent=emails[t.id];e.append('Email: ',a);card.appendChild(e);}
     if(t.status==='approved')line(card,'Approved '+fd(t.approved_at)+(t.admin_note?' | '+t.admin_note:''));
     if(t.status==='rejected'&&t.admin_note)line(card,'Note: '+t.admin_note);
@@ -128,6 +138,7 @@ async function render(){
   });
   const waiting=list.filter(t=>t.status==='pending').length;
   $('info').textContent=list.length+' tutor application(s). Waiting: '+waiting+'.';
+  filter();
 }
 
 (async()=>{

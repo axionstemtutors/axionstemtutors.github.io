@@ -6,14 +6,14 @@
   <title>Admin: classes and hours | Axion STEM Tutors</title>
   <meta name="robots" content="noindex">
   <link rel="icon" type="image/png" href="favicon.png">
-  <link rel="stylesheet" href="styles.css?v=4">
+  <link rel="stylesheet" href="styles.css?v=5">
   <link rel="stylesheet" href="forms.css?v=3">
 </head>
 <body>
   <a class="skip" href="#main">Skip to main content</a>
   <header class="site">
     <div class="wrap">
-      <a class="brand" href="index.html"><img src="logo.png" alt="" width="48" height="48"><span>Axion STEM Tutors</span></a>
+      <a class="brand" href="index.html"><img src="logo.png?v=3" alt="" width="48" height="48"><span>Axion STEM Tutors</span></a>
       <nav aria-label="Main"><ul><li><a href="index.html">Home</a></li><li><a href="subjects.html">Subjects</a></li><li><a href="about.html">About</a></li><li><a href="events.html">Events</a></li><li><a href="contact.html">Contact</a></li><li><a href="signup.html">Sign up</a></li><li><a href="login.html">Log in</a></li></ul></nav>
     </div>
   </header>
@@ -24,7 +24,7 @@
       <h2>Students waiting for approval</h2><div id="waiting"></div>
       <h2>Volunteer hours</h2>
       <div class="form"><label for="from">From</label><input type="date" id="from"><label for="to">To</label><input type="date" id="to">
-        <p class="note">Leave both empty for all time. "New" means not yet marked as entered in x2VOL.</p><div id="hours"></div></div>
+        <p class="note">Leave both empty for all time. A month counts only if the tutor taught 2 or more classes in it. "New" means counted but not yet marked as entered in x2VOL.</p><div id="hours"></div></div>
       <h2>Classes</h2><div id="classes"></div>
       <h2>Tutors with no students this month</h2><div id="idle"></div>
       <p><a href="account.html">Back to your account</a></p>
@@ -34,7 +34,7 @@
     <div class="wrap">
       <p><strong>Axion STEM Tutors</strong> is a free tutoring service for grades 2-6.</p>
       <p>Children do not create accounts or enter information on this website.</p>
-      <ul class="foot-links"><li><a href="faq.html">FAQ</a></li><li><a href="leadership.html">Leadership</a></li><li><a href="impact.html">Impact</a></li><li><a href="support.html">Support us</a></li><li><a href="privacy.html">Privacy policy</a></li><li><a href="policies.html">Policies</a></li></ul>
+      <ul class="foot-links"><li><a href="faq.html">FAQ</a></li><li><a href="leadership.html">Leadership</a></li><li><a href="impact.html">Impact</a></li><li><a href="privacy.html">Privacy policy</a></li><li><a href="policies.html">Policies</a></li></ul>
     </div>
   </footer>
 <script src="vendor/supabase.js"></script>
@@ -58,10 +58,13 @@ async function hours(){
   const box=$('hours');box.textContent='';
   if(r.error){el(box,'p','Could not load hours.');return;}
   if(!r.data.length)el(box,'p','No hours reported yet.');
-  r.data.forEach(t=>{const total=t.fresh.reduce((n,x)=>n+x.minutes,0);
+  const mname=(d)=>new Date(d+'T12:00:00').toLocaleDateString('en-US',{month:'long',year:'numeric'});
+  r.data.forEach(t=>{const total=t.fresh.reduce((n,x)=>n+x.minutes,0),short=t.months.filter(m=>m.classes<2);
     const det=el(box,'details');det.open=opened.has(t.tutor_id);det.addEventListener('toggle',()=>{det.open?opened.add(t.tutor_id):opened.delete(t.tutor_id);});
-    el(det,'summary',t.tutor+' | '+hrs(t.minutes)+' ('+t.classes+(t.classes===1?' class':' classes')+')'+(total?' | '+hrs(total)+' new':''));
+    el(det,'summary',t.tutor+' | '+hrs(t.minutes)+' earned'+(total?' | '+hrs(total)+' new':'')+(short.length?' | '+short.length+(short.length===1?' month':' months')+' not counted':''));
+    t.months.forEach(m=>el(det,'p',mname(m.month)+': '+m.classes+(m.classes===1?' class, does not count (needs 2)':' classes, '+hrs(m.minutes)+' count')));
     if(!t.fresh.length){el(det,'p','Nothing new to enter.');return;}
+    el(det,'p','To enter in x2VOL:');
     t.fresh.forEach(x=>el(det,'p',when(x.starts_at)+' | '+x.minutes+' minutes'));
     button(det,'Mark these as entered',async()=>{if(confirm('Mark '+hrs(total)+' for '+t.tutor+' as entered?'))await act('admin_mark_recorded',{p_tutor:t.tutor_id,p_starts:t.fresh.map(x=>x.starts_at)});});
   });
