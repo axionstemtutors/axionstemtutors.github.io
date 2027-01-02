@@ -214,7 +214,7 @@ $('sf').addEventListener('submit',async(e)=>{
   uid=s.data.session.user.id;
   const p=await sb.from('profiles').select('role').eq('id',uid).single();
   role=p.data&&p.data.role;
-  if(role==='admin'){location.replace('admin-matching.html');return;}
+  if(role==='admin'){location.replace('admin.html');return;}
   if(role==='tutor'){
     const t=await sb.from('tutor_profiles').select('status').eq('id',uid).maybeSingle();
     if(!(t.data&&t.data.status==='approved')){$('out').textContent='You can create classes once Axion approves you.';return;}

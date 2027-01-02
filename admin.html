@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin | Axion STEM Tutors</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="stylesheet" href="styles.css?v=5">
+  <link rel="stylesheet" href="forms.css?v=3">
+  <style>
+    .card{border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:.55rem .9rem;margin:.5rem 0;overflow-wrap:anywhere}
+    .card>summary{cursor:pointer;font-weight:700}
+    .card>summary span{font-weight:400}
+    .card p{margin:.3rem 0;white-space:pre-wrap}
+    .card button,.bar button{margin:.4rem .4rem 0 0;padding:.4rem .8rem;font-size:.9rem}
+    .pill{display:inline-block;padding:.1rem .6rem;border-radius:999px;border:1px solid rgba(255,255,255,.4);font-size:.85rem;margin-left:.4rem}
+    .tabs button{margin:0 .5rem .75rem 0;padding:.5rem 1rem;font:inherit;cursor:pointer}
+    .tabs button[aria-pressed=true]{font-weight:700;outline:3px solid var(--cs)}
+    .bar input[type=search],#from,#to{width:100%;box-sizing:border-box}
+    #emails{width:100%;box-sizing:border-box}
+    h2{margin-top:1.5rem}
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to main content</a>
+  <header class="site">
+    <div class="wrap">
+      <a class="brand" href="index.html"><img src="logo.png?v=3" alt="" width="48" height="48"><span>Axion STEM Tutors</span></a>
+      <nav aria-label="Main"><ul><li><a href="index.html">Home</a></li><li><a href="subjects.html">Subjects</a></li><li><a href="about.html">About</a></li><li><a href="events.html">Events</a></li><li><a href="contact.html">Contact</a></li><li><a href="signup.html">Sign up</a></li><li><a href="login.html">Log in</a></li></ul></nav>
+    </div>
+  </header>
+  <main id="main">
+    <div class="page-head"><div class="wrap"><h1>Admin</h1><p><a href="account.html">Password and log out</a></p></div></div>
+    <section><div class="wrap">
+      <div class="form" style="margin-top:0" id="denied" hidden>
+        <h2>Admins only</h2>
+        <p>This page is only for Axion admins. <a href="login.html">Log in</a> or <a href="account.html">go to your account</a>.</p>
+      </div>
+      <div id="area" hidden>
+        <div class="tabs" id="tabs"></div>
+        <div class="msg" id="out" role="status" aria-live="polite"></div>
+
+        <div id="p-todo">
+          <ul id="todo"></ul>
+          <div id="waiting"></div>
+          <div id="reqs"></div>
+          <h2>Messages</h2><div id="msgs"></div>
+        </div>
+
+        <div id="p-tutors" hidden>
+          <div class="bar">
+            <label for="tfind">Search tutors</label><input type="search" id="tfind" placeholder="Name, email, school or subject">
+            <label for="tfilter">Show</label> <select id="tfilter"><option value="">All tutors</option><option value="pending">Waiting for approval</option><option value="behind">Behind</option><option value="idle">No students this month</option><option value="paused">Paused</option></select>
+            <p><button type="button" id="copyt">Copy all tutor emails</button> <button type="button" id="hbtn" aria-expanded="false">Monthly hours</button></p>
+          </div>
+          <div class="form" id="hbox" hidden><label for="from">From</label><input type="date" id="from"><label for="to">To</label><input type="date" id="to">
+            <p class="note">Leave both empty for all time. A month counts only if the tutor taught 2 or more classes in it. "New" means counted but not yet marked as entered in x2VOL.</p><div id="hours"></div></div>
+          <div id="tutors"></div>
+        </div>
+
+        <div id="p-families" hidden>
+          <div class="bar">
+            <label for="ffind">Search families</label><input type="search" id="ffind" placeholder="Parent, child, email or phone">
+            <label for="sort">Sort</label> <select id="sort"><option value="0">By parent</option><option value="1">Students: fewest sessions first</option><option value="-1">Students: most sessions first</option></select>
+            <p><button type="button" id="copyp">Copy all parent emails</button></p>
+          </div>
+          <div id="families"></div>
+        </div>
+
+        <div id="p-classes" hidden>
+          <h2>Upcoming</h2><div id="classes"></div>
+          <h2>Past</h2><div id="past"></div>
+        </div>
+
+        <textarea id="emails" rows="3" readonly hidden aria-label="Email addresses"></textarea>
+      </div>
+    </div></section>
+  </main>
+  <footer class="site">
+    <div class="wrap"><p><strong>Axion STEM Tutors</strong> admin area.</p></div>
+  </footer>
+<script src="vendor/supabase.js"></script>
+<script src="config.js"></script>
+<script>
+const sb=supabase.createClient(AXION_CONFIG.url,AXION_CONFIG.key);
+const $=(id)=>document.getElementById(id);
+function el(parent,tag,text){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;parent.appendChild(n);return n;}
+function button(parent,text,fn){const b=el(parent,'button',text);b.type='button';b.addEventListener('click',async()=>{b.disabled=true;await fn();b.disabled=false;});return b;}
+const when=(t)=>new Date(t).toLocaleString(undefined,{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'});
+const fd=(t)=>t?new Date(t).toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'}):'';
+const hrs=(m)=>(m/60).toFixed(1)+' hours';
+const list=(a)=>(a||[]).join(', ')||'none';
+const clear=(id)=>{const b=$(id);b.textContent='';return b;};
+const opened=new Set();
+// A folding card that stays open when the page redraws.
+function fold(parent,key,title,find){const d=el(parent,'details');d.className='card';d.open=opened.has(key);
+  d.addEventListener('toggle',()=>{d.open?opened.add(key):opened.delete(key);});
+  if(find!==undefined)d.dataset.find=find.toLowerCase();el(d,'summary',title);return d;}
+let D={},tab='todo';
+
+async function load(){
+  const q=await Promise.all([sb.rpc('admin_dashboard'),sb.rpc('admin_classes'),sb.rpc('admin_people'),sb.rpc('admin_hours',{p_from:null,p_to:null}),sb.rpc('admin_past_classes'),
+    sb.from('contact_messages').select('*').order('handled').order('created_at',{ascending:false}).limit(100),
+    sb.from('tutor_subject_requests').select('*').order('created_at'),
+    sb.from('tutor_profiles').select('id,approved_at,admin_note,created_at'),
+    sb.from('tutor_applications').select('tutor_id,high_school,school_city,school_state,why,answers,interview_times,languages,other_languages,updated_at')]);
+  if(q.some(r=>r.error)){$('out').textContent='Could not load. Refresh the page, and check you are logged in as an admin.';return false;}
+  const [dash,cls,people,hours,past,msgs,asks,prof,apps]=q.map(r=>r.data);
+  D={dash,cls,people,hours,past:past||[],msgs:msgs||[],asks:asks||[],prof:{},apps:{}};
+  (prof||[]).forEach(x=>{D.prof[x.id]=x;});(apps||[]).forEach(x=>{D.apps[x.tutor_id]=x;});
+  todo();tutors();families();classes();await monthly();tabs();return true;
+}
+async function run(name,args){
+  const r=await sb.rpc(name,args);
+  await load();
+  $('out').textContent=r.error?'That did not work: '+r.error.message:'Saved.';
+}
+const fresh=(t)=>t.fresh.reduce((n,x)=>n+x.minutes,0);
+const pending=()=>D.people.tutors.filter(t=>t.status==='pending'&&D.apps[t.id]);
+function go(name,filter){tab=name;if(filter!==undefined){$('tfilter').value=filter;$('tfind').value='';apply();}show();}
+function show(){
+  ['todo','tutors','families','classes'].forEach(n=>{$('p-'+n).hidden=n!==tab;});
+  Array.from($('tabs').children).forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tab===tab)));
+  history.replaceState(null,'','#'+tab);$('out').textContent='';$('emails').hidden=true;
+}
+function tabs(){
+  const box=clear('tabs'),n=D.cls.waiting.length+D.asks.length+pending().length+D.msgs.filter(m=>!m.handled).length;
+  [['todo','To do'+(n?' ('+n+')':'')],['tutors','Tutors ('+D.people.tutors.length+')'],['families','Families ('+D.people.parents.length+')'],['classes','Classes ('+D.cls.classes.length+')']]
+    .forEach(([k,label])=>{const b=el(box,'button',label);b.type='button';b.dataset.tab=k;b.addEventListener('click',()=>go(k));});
+  show();
+}
+
+function todo(){
+  const ul=clear('todo'),x=D.dash;
+  const item=(text,fn)=>{const a=el(el(ul,'li'),'a',text);a.href='#';a.addEventListener('click',e=>{e.preventDefault();fn();});};
+  const down=(id)=>()=>$(id).scrollIntoView();
+  item(D.msgs.filter(k=>!k.handled).length+' new messages',down('msgs'));
+  item(D.cls.waiting.length+' students waiting for approval',down('waiting'));
+  item(pending().length+' tutor applications waiting',()=>go('tutors','pending'));
+  item(D.asks.length+' subject requests',down('reqs'));
+  const toEnter=D.hours.reduce((n,t)=>n+fresh(t),0);
+  item(hrs(toEnter)+' to enter in x2VOL',()=>{go('tutors','');openHours(true);});
+  item(D.cls.idle.length+' tutors with no students this month',()=>go('tutors','idle'));
+  item(x.behind.length+(x.behind.length===1?' tutor behind':' tutors behind'),()=>go('tutors','behind'));
+  if(x.emails_waiting)item(x.emails_waiting+' emails waiting to send: check the email script',()=>{});
+
+  let box=clear('waiting');if(D.cls.waiting.length)el(box,'h2','Students waiting for approval');
+  D.cls.waiting.forEach(k=>{const c=el(box,'div');c.className='card';el(c,'strong',k.child+' (grade '+k.grade+')');
+    el(c,'p','Parent: '+k.parent+' | '+(k.phone||'no phone')+' | '+k.email+' | consent '+(k.consent?'complete':'NOT complete'));
+    button(c,'Approve student',()=>run('admin_approve_child',{p_child:k.child_id}));});
+
+  box=clear('reqs');if(D.asks.length)el(box,'h2','Subject requests');
+  const who={};D.people.tutors.forEach(t=>{who[t.id]=t.name;});
+  D.asks.forEach(k=>{const c=el(box,'div');c.className='card';el(c,'strong',(who[k.tutor_id]||'Tutor')+' wants to add '+k.subject);el(c,'p',k.answer);
+    [['Approve',true],['Reject',false]].forEach(([label,ok])=>button(c,label,async()=>{if(confirm(label+' this request?'))await run('admin_answer_subject_request',{p_tutor:k.tutor_id,p_subject:k.subject,p_approve:ok});}));});
+
+  box=clear('msgs');if(!D.msgs.length)el(box,'p','No messages yet.');
+  D.msgs.forEach(k=>{
+    const c=fold(box,'m'+k.id,(k.handled?'Done: ':'New: ')+k.topic+' | '+k.name);
+    el(c,'p',k.email+' | '+new Date(k.created_at).toLocaleString());el(c,'p',k.message);
+    const r=el(c,'a','Reply by email');r.href='mailto:'+encodeURIComponent(k.email)+'?subject='+encodeURIComponent('Re: '+k.topic);el(c,'br');
+    const act=(label,fn)=>button(c,label,async()=>{const res=await fn();if(!res)return;await load();if(res.error)$('out').textContent='That did not work.';});
+    act(k.handled?'Mark as new':'Mark done',()=>sb.from('contact_messages').update({handled:!k.handled}).eq('id',k.id));
+    act('Delete',async()=>confirm('Delete this message?')?sb.from('contact_messages').delete().eq('id',k.id):null);
+  });
+}
+
+function activity(parent,c){
+  const now=new Date(),name=(n)=>new Date(now.getFullYear(),now.getMonth()+n,1).toLocaleString(undefined,{month:'short'});
+  const num=(n,w)=>n+' '+w+(n===1?'':'s');
+  el(parent,'p',name(0)+': '+num(c.days,'day')+' offered, '+num(c.done,'session'));
+  el(parent,'p',name(1)+': '+num(c.next_days,'day')+' offered, '+c.next_done+' booked');
+  if(c.counted)el(parent,'p','Met '+c.met+' of '+c.counted+' past months'+(c.misses>=2?' - PAUSE suggested':c.misses===1?' - send reminder':''));
+  if(c.excused.length)el(parent,'p','Excused: '+c.excused.join(', '));
+}
+function actions(parent,t){
+  const lab=el(parent,'label','Actions '),box=el(lab,'select');
+  const now=new Date(),mon=(n)=>new Date(now.getFullYear(),now.getMonth()+n,1).toLocaleString('en-US',{month:'short'});
+  const acts=[['None','admin_clear_tutor',{p_tutor:t.id}],['Pause','admin_set_tutor_paused',{p_tutor:t.id,p_paused:true}],
+    ['Excuse this month','admin_excuse_tutor',{p_tutor:t.id,p_months_ahead:0}],['Excuse next month','admin_excuse_tutor',{p_tutor:t.id,p_months_ahead:1}]];
+  acts.forEach((a,i)=>box.add(new Option(a[0],i)));
+  const current=String(t.paused?1:t.c.excused.includes(mon(0))?2:t.c.excused.includes(mon(1))?3:0);
+  box.value=current;
+  box.addEventListener('change',async()=>{const a=acts[box.value];
+    if(!confirm(a[0]+': '+t.name+'?')){box.value=current;return;}
+    await run(a[1],a[2]);});
+}
+// One tutor's hours: month by month, and what still needs entering in x2VOL.
+function hoursDetail(parent,h){
+  const mname=(d)=>new Date(d+'T12:00:00').toLocaleDateString('en-US',{month:'long',year:'numeric'});
+  h.months.forEach(m=>el(parent,'p',mname(m.month)+': '+m.classes+(m.classes===1?' class, does not count (needs 2)':' classes, '+hrs(m.minutes)+' count')));
+  if(!h.fresh.length){el(parent,'p','Nothing new to enter in x2VOL.');return;}
+  el(parent,'p','To enter in x2VOL:');
+  h.fresh.forEach(x=>el(parent,'p',when(x.starts_at)+' | '+x.minutes+' minutes'));
+  button(parent,'Mark these as entered',async()=>{if(confirm('Mark '+hrs(fresh(h))+' for '+h.tutor+' as entered?'))await run('admin_mark_recorded',{p_tutor:h.tutor_id,p_starts:h.fresh.map(x=>x.starts_at)});});
+}
+async function monthly(){
+  const r=await sb.rpc('admin_hours',{p_from:$('from').value||null,p_to:$('to').value||null});
+  const box=clear('hours');
+  if(r.error){el(box,'p','Could not load hours.');return;}
+  if(!r.data.length)el(box,'p','No hours reported yet.');
+  r.data.forEach(h=>{const n=fresh(h),short=h.months.filter(m=>m.classes<2).length;
+    hoursDetail(fold(box,'h'+h.tutor_id,h.tutor+' | '+hrs(h.minutes)+' earned'+(n?' | '+hrs(n)+' new':'')+(short?' | '+short+(short===1?' month':' months')+' not counted':'')),h);});
+}
+function openHours(open){$('hbox').hidden=!open;$('hbtn').setAttribute('aria-expanded',String(open));}
+
+async function setStatus(id,status,confirmed,note){await run('admin_set_tutor_status',{p_tutor:id,p_status:status,p_call_confirmed:confirmed,p_note:note});}
+function tutors(){
+  const box=clear('tutors'),order={pending:0,approved:1,rejected:2};
+  const at=(t)=>new Date((D.prof[t.id]||{}).created_at||0);
+  D.people.tutors.slice().sort((a,b)=>(order[a.status]-order[b.status])||(at(a)-at(b))).forEach(t=>{
+    const p=D.prof[t.id]||{},app=D.apps[t.id],h=D.hours.find(x=>x.tutor_id===t.id);
+    const c=fold(box,'t'+t.id,t.name,[t.name,t.email,t.school,list(t.subjects),t.status].join(' '));
+    c.dataset.flags=[t.status,t.paused?'paused':'',D.dash.behind.includes(t.name)?'behind':'',D.cls.idle.includes(t.name)?'idle':''].join(' ');
+    const sm=c.querySelector('summary'),pill=el(sm,'span',t.paused?'paused':t.status);pill.className='pill';el(sm,'span',' '+list(t.subjects));
+    el(c,'p','Grade '+t.grade+' | '+(t.school||'no school yet')+' | ID '+t.id.slice(0,8));
+    const e=el(c,'p','Email: '),a=el(e,'a',t.email);a.href='mailto:'+encodeURIComponent(t.email);
+    if(t.status==='approved'){el(c,'p','Approved '+fd(p.approved_at)+(p.admin_note?' | '+p.admin_note:''));activity(c,t.c);actions(c,t);
+      el(c,'p','Service hours earned: '+hrs(h?h.minutes:0));if(h)hoursDetail(c,h);}
+    if(t.status==='rejected'&&p.admin_note)el(c,'p','Note: '+p.admin_note);
+    if(app){const d=el(c,'details');el(d,'summary','Application (updated '+fd(app.updated_at)+')');
+      el(d,'p','High school: '+app.high_school+(app.school_city?', '+app.school_city+', '+app.school_state:''));
+      el(d,'p','Qualities they would bring: '+app.why);
+      Object.entries(app.answers||{}).forEach(([s,v])=>el(d,'p',s+' question: '+v));
+      const known=[...(app.languages||[]),app.other_languages].filter(Boolean);
+      if(known.length)el(d,'p','Coding languages: '+known.join(', '));
+      el(d,'p','Free for an interview: '+app.interview_times);
+    }else el(c,'p','Application: not sent yet');
+    if(t.status!=='approved'){
+      const lab=el(c,'label');lab.className='check';const ck=el(lab,'input');ck.type='checkbox';lab.append(' We interviewed this tutor.');
+      button(c,'Approve tutor',async()=>{if(!ck.checked){$('out').textContent='Tick the box to confirm the interview happened.';return;}
+        const note=prompt('Optional note (for example, "interview on Nov 5"). Press Cancel to stop.','');if(note!==null)await setStatus(t.id,'approved',true,note);});
+    }
+    if(t.status!=='rejected')button(c,'Reject',async()=>{const note=prompt('Optional note (kept private). Press Cancel to stop.','');if(note!==null)await setStatus(t.id,'rejected',false,note);});
+    if(t.status!=='pending')button(c,'Reset to pending',()=>setStatus(t.id,'pending',false,null));
+  });
+  apply();
+}
+function apply(){
+  const q=$('tfind').value.trim().toLowerCase(),f=$('tfilter').value;
+  for(const c of $('tutors').children)c.hidden=!(c.dataset.find.includes(q)&&(!f||c.dataset.flags.split(' ').includes(f)));
+}
+
+function families(){
+  const box=clear('families'),dir=Number($('sort').value),{parents,students}=D.people;
+  const child=(parent,k)=>el(parent,'p',k.name+' | grade '+k.grade+' | '+list(k.subjects)+' | '+k.sessions+' sessions | tutors: '+list(k.tutors));
+  const contact=(parent,p)=>{const e=el(parent,'p','Email: '),a=el(e,'a',p.email);a.href='mailto:'+encodeURIComponent(p.email);
+    el(parent,'p','Phone: '+(p.phone||'none')+' | Consent: '+(p.consent?'complete':'not complete')+' | Public sharing: '+(p.public===true?'yes':p.public===false?'no':'not answered'));};
+  if(!dir)parents.forEach(p=>{const kids=students.filter(k=>k.email===p.email);
+    const c=fold(box,'f'+p.email,p.name+(kids.length?' | '+kids.map(k=>k.name).join(', '):' | no children yet'),[p.name,p.email,p.phone,...kids.map(k=>k.name)].join(' '));
+    contact(c,p);kids.forEach(k=>child(c,k));});
+  else students.slice().sort((a,b)=>dir*(a.sessions-b.sessions||a.minutes-b.minutes)).forEach(k=>{
+    const p=parents.find(x=>x.email===k.email)||{name:k.parent,email:k.email};
+    const c=fold(box,'s'+k.email+k.name,k.name+' | '+k.sessions+' sessions',[k.name,p.name,p.email,p.phone].join(' '));
+    child(c,k);el(c,'p','Parent: '+p.name);contact(c,p);});
+  if(!box.children.length)el(box,'p','No families yet.').dataset.find='';
+  find();
+}
+function find(){const q=$('ffind').value.trim().toLowerCase();for(const c of $('families').children)c.hidden=!c.dataset.find.includes(q);}
+
+function classes(){
+  let box=clear('classes');if(!D.cls.classes.length)el(box,'p','No upcoming classes.');
+  D.cls.classes.forEach(k=>{
+    const c=fold(box,k.slot_id,when(k.starts_at)+' | '+k.subject+': '+k.topic+' (grades '+k.band+') | '+k.students.length+' of 3');
+    el(c,'p','Tutor: '+k.tutor+' | '+k.tutor_email);
+    if(k.students.length){const a=el(el(c,'p'),'a','Join the video class');a.href=AXION_CONFIG.video+k.room;a.target='_blank';a.rel='noopener noreferrer';}
+    k.students.forEach(x=>{const p=el(c,'p',x.child+(x.note?' | Homework: '+x.note:'')+' | Parent: '+x.parent+' | '+(x.phone||'no phone')+' | '+x.email+' ');
+      button(p,'Remove student',async()=>{if(confirm('Remove '+x.child+' from this class?'))await run('answer_session',{p_id:x.session_id,p_action:'cancel'});});});
+    button(c,'Cancel class',async()=>{if(confirm('Cancel this whole class? Contact the families and tutor afterwards.'))await run('remove_class',{p_slot:k.slot_id});});
+  });
+  box=clear('past');if(!D.past.length)el(box,'p','No taught classes yet.');
+  D.past.forEach(k=>{const c=fold(box,'p'+k.starts_at+k.tutor,when(k.starts_at)+' | '+k.subject+' | '+k.tutor);
+    el(c,'p',k.minutes+' minutes | Students: '+list(k.students));});
+}
+
+// Addresses go in BCC so people don't see each other's.
+async function copy(who,people){
+  const e=people.map(x=>x.email).filter(Boolean),box=$('emails');
+  if(!e.length){$('out').textContent='No '+who+' emails yet.';return;}
+  box.value=e.join(', ');
+  try{await navigator.clipboard.writeText(box.value);box.hidden=true;$('out').textContent='Copied '+e.length+' '+who+' emails. Paste them into BCC.';}
+  catch(x){box.hidden=false;box.select();$('out').textContent='Press Ctrl+C (Cmd+C on Mac) to copy, then paste into BCC.';}
+  $('out').scrollIntoView({block:'nearest'});
+}
+$('copyt').addEventListener('click',()=>copy('tutor',D.people.tutors.filter(t=>t.status==='approved')));
+$('copyp').addEventListener('click',()=>copy('parent',D.people.parents));
+$('hbtn').addEventListener('click',()=>openHours($('hbox').hidden));
+$('from').addEventListener('change',monthly);$('to').addEventListener('change',monthly);
+$('tfind').addEventListener('input',apply);$('tfilter').addEventListener('change',apply);
+$('ffind').addEventListener('input',find);$('sort').addEventListener('change',families);
+
+(async()=>{
+  const s=await sb.auth.getSession();
+  if(!s.data.session){$('denied').hidden=false;return;}
+  const me=await sb.from('profiles').select('role').eq('id',s.data.session.user.id).single();
+  if(me.error||!me.data||me.data.role!=='admin'){$('denied').hidden=false;return;}
+  const h=location.hash.slice(1);if(['tutors','families','classes'].includes(h))tab=h;
+  $('area').hidden=false;
+  await load();
+})();
+</script>
+<script src="nav.js"></script>
+</body>
+</html>
